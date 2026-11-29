@@ -966,6 +966,7 @@ def collect_live():
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "mode": "live",
         "scenario_manual": manual.get("scenario_manual", {}),
+        "checklists_manual": manual.get("scenario_checklists", {}),
         "supply": {
             "gpu_rental": gpu,
             "dc_reit_indexed": indexed(DC_REIT),
@@ -1511,6 +1512,128 @@ def build_scenario(data):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# 강세·약세 시나리오 체크리스트 (표시 전용 — 시나리오 확률 계산에는 넣지 않는다)
+#   강세: Situational Awareness 3Q26 서한 요약 영상의 논리 / 약세: TrendForce 11/27 D램 기본·비관 시나리오의 근거
+#   상태: met(충족·확인됨) / mixed(엇갈림·조짐) / no(반대·아직 아님) / unknown(미확인)
+#   자동 판정 = 이 대시보드 지표 + 메모리 대시보드 판정 JSON(memory-cycle/data/cycle_view_manual.json)
+# ──────────────────────────────────────────────────────────────────────────────
+CHECKLIST_MEMORY_JSON = os.path.join(BASE_DIR, "..", "memory-cycle", "data", "cycle_view_manual.json")
+
+
+def build_checklists(data):
+    man = data.get("checklists_manual") or {}
+    if not man.get("bull") and not man.get("bear"):
+        return data
+    m = data.get("metrics", {}) or {}
+    sc = data.get("scenario") or {}
+    mem = {}
+    try:
+        with open(CHECKLIST_MEMORY_JSON, encoding="utf-8") as f:
+            mem = json.load(f)
+    except (OSError, ValueError):
+        pass
+    rows = {r.get("area"): r for r in mem.get("rows", [])}
+    peak = (mem.get("peak_warning") or {}).get("items") or []
+
+    def dots(area):
+        """메모리 대시보드 판정 → 'g' 강세 / 'y' 중립 / 'b' 약세 / None(없음)"""
+        dd = (rows.get(area) or {}).get("dots")
+        if not dd:
+            return None
+        return "b" if ("o" in dd or "r" in dd) else ("y" if "y" in dd else "g")
+
+    def pk(i):
+        """HBM 정점 경고 조건 i → 'met' 충족 / 'watch' 경계 / 'no' 아님 / None"""
+        if i >= len(peak):
+            return None
+        return "met" if peak[i].get("met") else ("watch" if peak[i].get("watch") else "no")
+
+    def pct(v, nd=1):
+        return "—" if v is None else f"{v:+.{nd}f}%"
+
+    def row_txt(area):
+        r = rows.get(area) or {}
+        return f"{r.get('label', '—')} — {r.get('direction', '')}" if r else "메모리 대시보드 판정을 읽지 못함"
+
+    def make(side, key, name, measure, status=None, now=None):
+        """status 가 None 이면 수동 값(없으면 unknown). now 는 자동 문구 + 수동 문구를 이어 붙인다."""
+        mm = (man.get(side) or {}).get(key) or {}
+        auto = status is not None
+        txt = " · ".join(x for x in (now, mm.get("now")) if x)
+        return {"name": name, "measure": measure, "status": status if auto else mm.get("status", "unknown"),
+                "now": txt or "—", "auto": auto}
+
+    # ── 강세 ──
+    a, b = m.get("ct_tok_per_req_chg_13w"), m.get("ct_requests_chg_13w")
+    st_agent = None if a is None or b is None else ("met" if a > 0 and b > 0 else ("mixed" if a > 0 or b > 0 else "no"))
+    p3, p4 = pk(2), pk(3)
+    st_orders = None if p3 is None or p4 is None else ("no" if "met" in (p3, p4) else ("mixed" if "watch" in (p3, p4) else "met"))
+    dsv = dots("Server DDR5")
+    st_price = {"g": "met", "y": "mixed", "b": "no"}.get(dsv)
+    st_disc = {"no": "met", "watch": "mixed", "met": "no"}.get(pk(0))
+    de, dc = dots("Enterprise SSD"), dots("Consumer NAND")
+    st_nand = None if de is None or dc is None else ("no" if "b" in (de, dc) else ("met" if de == dc == "g" else "mixed"))
+    keep = (sc.get("probs") or {}).get("keep")
+    st_capex = None if keep is None else ("met" if keep >= 70 else ("mixed" if keep >= 50 else "no"))
+    bull = [
+        make("bull", "lab_revenue", "AI 연구소 매출이 폭발적으로 늘어난다 (오픈AI+앤트로픽 연환산 매출 1조 달러)",
+             "두 회사의 발표 매출 · AI 토큰 지출", None, f"AI 토큰 지출 13주 {pct(m.get('pxq_chg_13w'))}"),
+        make("bull", "agent", "AI 에이전트 작업이 길고 무거워진다", "요청당 토큰 · 요청 수(OpenRouter)", st_agent,
+             f"요청당 토큰 13주 {pct(a)} · 요청 수 {pct(b)}"),
+        make("bull", "hbm_per_chip", "칩 하나에 들어가는 메모리가 늘어난다", "가속기당 HBM 용량·대역폭"),
+        make("bull", "orders", "2027년 이후 주문이 이미 확보돼 있다", "장기계약 · 물량 배정(메모리 대시보드 정점 조건 ③④)", st_orders),
+        make("bull", "price", "고객이 더 비싼 메모리 값을 낸다", "서버 D램 판정(메모리 대시보드)", st_price, row_txt("Server DDR5")),
+        make("bull", "discipline", "메모리 업체가 증설에 신중하다", "HBM 공급 vs 주문 속도(메모리 대시보드 정점 조건 ①)", st_disc),
+        make("bull", "nand", "낸드도 계속 모자란다", "기업용 SSD·소비자 낸드 판정(메모리 대시보드)", st_nand,
+             f"기업용 SSD: {(rows.get('Enterprise SSD') or {}).get('label', '—')} · 소비자 낸드: {(rows.get('Consumer NAND') or {}).get('label', '—')}"),
+        make("bull", "op2028", "2028년 이익 예상이 올라간다", "삼성전자·SK하이닉스 2028년 영업이익 컨센서스"),
+        make("bull", "capex", "빅테크가 투자를 줄이지 않는다", "위 시나리오의 '투자 지속' 확률", st_capex,
+             None if keep is None else f"투자 지속 {keep}% · 지연·감속 {sc['probs']['delay']}% · 축소 {sc['probs']['cut']}%"),
+    ]
+
+    # ── 약세 ──
+    dcv = dots("Conventional DRAM")
+    st_dprice = "met" if "b" in (dsv, dcv) else None          # 판정이 약세로 내려가면 확인됨, 아니면 수동
+    dpc = dots("Mobile/PC DRAM")
+    st_cons = {"b": "met", "y": "mixed", "g": "no"}.get(dpc)
+    st_sup = {"met": "met", "watch": "mixed", "no": "no"}.get(pk(0))
+    reg = next((it for it in ((data.get("scenario_manual") or {}).get("items") or []) if "규제" in it.get("name", "")), None)
+    st_reg = None if not reg or reg.get("score") is None else ("met" if reg["score"] >= 70 else ("mixed" if reg["score"] >= 40 else "no"))
+    neo = next((c["score"] for c in sc.get("channels", []) if c.get("key") == "neo"), None)
+    cy = m.get("crwv_capex_yoy")
+    st_neo = None if neo is None else ("met" if neo >= 60 and cy is not None and cy <= 0 else ("mixed" if neo >= 60 else "no"))
+    rent, util = m.get("b200_rent_chg_90d"), m.get("gpu_util_pct")
+    st_gpu = None if rent is None and util is None else (
+        "met" if (rent is not None and rent <= -20) or (util is not None and util < 60)
+        else ("mixed" if (rent is not None and rent < 0) or (util is not None and util < 75) else "no"))
+    bear = [
+        make("bear", "dram_buying", "D램을 사들이는 속도가 느려진다", "공급망 구매 동향 · 중국 클라우드 주문(TrendForce)"),
+        make("bear", "dram_price", "D램 계약가 오름폭이 줄다가 하락으로 돌아선다", "일반·서버 D램 계약가(TrendForce) · 메모리 대시보드 판정",
+             st_dprice, row_txt("Conventional DRAM") if st_dprice else None),
+        make("bear", "consumer", "비싼 메모리 때문에 PC·스마트폰 수요가 줄어든다", "Mobile/PC D램 판정(메모리 대시보드)", st_cons, row_txt("Mobile/PC DRAM")),
+        make("bear", "supply", "메모리 공급이 크게 늘어난다", "HBM 공급 vs 주문 속도(메모리 대시보드 정점 조건 ①) · 설비투자 예상", st_sup),
+        make("bear", "regulation", "미국 데이터센터 규제가 현실이 된다", "정책·이벤트 경로의 규제 점수(수동 판단)", st_reg,
+             None if not reg else f"규제 점수 {reg['score']:.0f}/100 — {reg.get('note', '')}"),
+        make("bear", "neocloud", "네오클라우드의 돈줄이 막히고 투자가 줄어든다", "네오클라우드 신용 경로 점수 · 코어위브 설비투자", st_neo,
+             None if neo is None else f"신용 스트레스 {neo:.0f}/100 · 코어위브 설비투자 1년 전 대비 {pct(cy, 0)}(아직 줄지 않음)"
+             if cy is not None and cy > 0 else (None if neo is None else f"신용 스트레스 {neo:.0f}/100 · 코어위브 설비투자 1년 전 대비 {pct(cy, 0)}")),
+        make("bear", "export", "첨단 칩 수출 통제가 더 강해진다", "미국 상무부 규제 발표"),
+        make("bear", "server_destock", "서버 업체가 구매를 줄이고 재고를 줄인다 (비관 시나리오)", "서버 출하 · D램 납품 대기 기간"),
+        make("bear", "gpu_rent", "GPU 임대가와 가동률이 떨어진다", "최신 GPU(B200) 임대가 90일 변화 · GPU 가동률", st_gpu,
+             f"B200 임대가 90일 {pct(rent)} · 가동률 {'—' if util is None else f'{util:.1f}%'}"),
+    ]
+    for lst in (bull, bear):
+        for it in lst:
+            if it["status"] not in ("met", "mixed", "no", "unknown"):
+                it["status"] = "unknown"
+    data["checklists"] = {"bull": {"items": bull}, "bear": {"items": bear},
+                          "as_of": man.get("as_of"), "memory_as_of": mem.get("as_of")}
+    log("체크리스트: 강세 충족 %d/%d · 약세 확인 %d/%d" % (
+        sum(i["status"] == "met" for i in bull), len(bull), sum(i["status"] == "met" for i in bear), len(bear)))
+    return data
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # HTML 렌더링
 # ──────────────────────────────────────────────────────────────────────────────
 def render(data):
@@ -1540,6 +1663,7 @@ def main():
             sys.exit(1)
     data = judge(data)
     data = build_scenario(data)
+    data = build_checklists(data)
     render(data)
 
 
@@ -1629,6 +1753,13 @@ TEMPLATE = r"""<!DOCTYPE html>
   .scn-track i{display:block;height:100%;border-radius:999px;}
   .scn-row .dr{font-size:11.5px;color:var(--text-muted);line-height:1.45;}
   #scn-tbl td:nth-child(2),#scn-tbl th:nth-child(2){text-align:left;}
+  .ck-row{display:grid;grid-template-columns:76px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--grid);}
+  .ck-row .nm{font-size:12.5px;font-weight:600;}
+  .ck-row .dr{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-top:2px;}
+  .ck-row .ms{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .ck-b{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;white-space:nowrap;
+    align-self:start;margin-top:1px;}
+  .ck-b i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;}
   .info-btn{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;
     margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--baseline);background:transparent;
     color:var(--text-muted);font:600 10.5px/1 Georgia,serif;font-style:italic;cursor:pointer;vertical-align:1px;}
@@ -1686,6 +1817,14 @@ TEMPLATE = r"""<!DOCTYPE html>
         <p class="note">점수가 높을수록 그 경로의 걱정이 크다는 뜻입니다(35 미만 낮음 · 35~60 보통 · 60 이상 높음). 지표마다 '평온한 수준 = 0점, 위험한 수준 = 100점'으로 바꿔 경로별로 평균했습니다.
           종합 점수에 들어가는 비중: 빅테크 투자 여력 30% · 네오클라우드 신용 25% · 실제 수요 20% · 신용시장·금리 15% · 정책·이벤트 10%. '정책·이벤트'는 숫자 데이터가 없어 사람이 판단해 넣은 점수(수동)입니다. 막대 아래에는 점수를 끌어올린 지표를 적었고, '지표 전체 보기'에서 모든 지표의 값과 점수를 볼 수 있습니다.</p>
         <div id="scn-ch"></div></div>
+      <div class="card"><h3>강세 시나리오 체크리스트</h3>
+        <p class="note">AI 강세론이 맞다면 확인돼야 할 9가지입니다. Situational Awareness 펀드의 2026년 3분기 투자 서한을 요약한 영상(내일은 투자왕 - 김단테, 11/28)의 논리를 바탕으로 만들었고, 서한 원문은 확인하지 않았습니다. 이 펀드는 메모리 주식을 많이 들고 있는 이해관계자라, 주장을 믿는 용도가 아니라 맞는지 시험하는 용도입니다.
+          '충족'은 지금 데이터가 그 주장과 같은 방향이라는 뜻입니다. '자동' 항목은 이 대시보드와 메모리 대시보드의 지표로 판정하고, '수동' 항목은 실적·보도를 반영할 때 사람이 고칩니다. 위의 시나리오 확률 계산에는 들어가지 않습니다.</p>
+        <div id="ck-bull"></div></div>
+      <div class="card"><h3>보수·약세 시나리오 체크리스트</h3>
+        <p class="note">AI 투자가 꺾이는 쪽이 맞다면 확인될 9가지입니다. TrendForce(11/27)가 내놓은 D램 가격 기본·비관 시나리오의 근거를 바탕으로 만들었습니다(같은 채널의 11/28 영상에서 소개). TrendForce 기본 시나리오는 2027년 하반기 D램 가격 횡보 뒤 2028년 1분기부터 하락, 비관 시나리오는 2027년 4분기부터 하락입니다.
+          '확인됨'이 늘어날수록 약세 쪽에 무게가 실립니다. '조짐'은 첫 신호는 있지만 숫자로 확인되지는 않은 상태입니다. '자동'·'수동'의 뜻은 강세 체크리스트와 같고, 시나리오 확률 계산에는 들어가지 않습니다.</p>
+        <div id="ck-bear"></div></div>
     </div>
   </section>
 
@@ -2045,6 +2184,23 @@ function renderAll(){
         {name:'지연·감속',dates:hh.dates,values:hh.delay,color:css('--warning')},
         {name:'축소',dates:hh.dates,values:hh.cut,color:css('--critical')}],{unit:'%',h:150});
     }
+    // 강세·약세 체크리스트 (표시 전용)
+    const ck=DATA.checklists||{};
+    const CKL={bull:{met:['충족','var(--good)'],mixed:['엇갈림','var(--warning)'],no:['반대','var(--critical)'],unknown:['미확인','var(--baseline)']},
+               bear:{met:['확인됨','var(--critical)'],mixed:['조짐','var(--warning)'],no:['아직 아님','var(--good)'],unknown:['미확인','var(--baseline)']}};
+    ['bull','bear'].forEach(k=>{
+      const host=document.getElementById('ck-'+k), c=ck[k];
+      if(!host) return;
+      if(!c||!c.items||!c.items.length){ host.closest('.card').style.display='none'; return; }
+      const L=CKL[k], cnt=st=>c.items.filter(i=>i.status===st).length;
+      host.innerHTML='<div class="scn-leg">'+['met','mixed','no','unknown'].map(st=>
+          `<span><span class="sw" style="background:${L[st][1]}"></span>${L[st][0]} <b>${cnt(st)}</b></span>`).join('')+
+        `<span class="d">전체 ${c.items.length}개</span></div>`+
+        c.items.map((it,i)=>{const l=L[it.status]||L.unknown;
+          return `<div class="ck-row"><span class="ck-b"><i style="background:${l[1]}"></i>${l[0]}</span>`+
+            `<div><div class="nm">${i+1}. ${it.name}</div><div class="dr">${it.now}</div>`+
+            `<div class="ms">${it.measure} · ${it.auto?'자동':'수동'}</div></div></div>`;}).join('');
+    });
   }
 
   // ① 공급 — 모델별 임대중 중앙값 (공통 날짜축 정렬, H100 가용 호가는 참고선)
