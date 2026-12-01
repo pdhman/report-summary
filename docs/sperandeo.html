@@ -16,6 +16,11 @@
     font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif; line-height:1.5; }
   .wrap { max-width:960px; margin:0 auto; padding:24px 20px 60px; }
   .sub { color:var(--muted); font-size:13px; margin:8px 0 18px; }
+  .regime { background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--bull);
+    border-radius:12px; padding:11px 16px; margin:0 0 14px; font-size:14px; }
+  .regime.dn { border-left-color:var(--bear); }
+  .regime b { margin-right:10px; } .regime .dt { color:var(--muted); font-size:13px; display:inline-block; }
+  .regime p { margin:4px 0 0; color:var(--muted); font-size:13px; }
   .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:8px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
   .card .k { color:var(--muted); font-size:13px; margin-bottom:4px; }
@@ -62,6 +67,7 @@
 <div class="wrap">
 <div class="pagehead"><h1 class="ph-title">🔎 종목탐색</h1><div class="subtabs"><a class="stab" href="screener.html">🔥 주도주</a><a class="stab on" href="sperandeo.html">📐 스페란데오</a></div></div>
 <div class="sub" id="sub"></div>
+<div id="regime"></div>
 <div class="cards" id="cards"></div>
 <div id="lists"></div>
 <h2>지난 주 신호, 그 뒤 어떻게 됐나</h2>
@@ -76,7 +82,7 @@
 <b>무효 기준</b> 이 가격을 넘으면(상승 전환은 아래로, 하락 전환은 위로) 신호가 틀린 것으로 봅니다<br>
 차트: 실선 = 추세선(○ = 기준점 A·B) · 점선 = 전고/전저점 · 파선 = 직전 반락 저점/반등 고점<br>
 후보군: 시가총액 2,000억 이상 · 20일 평균 거래대금 50억 이상. 그 주에 새로 난 신호 중 주말 종가까지 무효 기준을 건드리지 않은 것만 싣습니다.<br>
-참고: 2026-12 검증에서 이 신호들은 시장 방향과 같을 때만 통했습니다(지수가 120일선 아래일 때 상승 전환 신호는 대부분 무효).
+<b>시장 국면</b> 지수(KODEX 200) 종가가 120일 이동평균 위인지 아래인지. 2026-12 검증에서 이 신호들은 시장 방향과 같을 때만 통했습니다(120일선 아래에서 상승 전환 신호는 대부분 무효, 위에서 하락 전환 신호는 잘 맞지 않음).
 </p>
 <footer><p class="muted">본 자료는 규칙에 따라 자동 생성된 참고 자료이며 투자 권유가 아닙니다. · 매주 금요일 종가 기준 갱신</p></footer>
 </div>
@@ -149,6 +155,11 @@ function _tgTheme(){
 
   document.getElementById('sub').textContent = D.date + '(' + D.dow + ') 종가 기준 · 이번 주 ' + D.n_days +
     '거래일에 새로 난 스페란데오 1-2-3 · 2B 신호 · 매주 금요일 갱신';
+  if(D.regime){
+    var R = D.regime;
+    document.getElementById('regime').innerHTML = '<div class="regime ' + (R.up ? 'up' : 'dn') + '"><b>' +
+      (R.up ? '🟢 ' : '🔻 ') + esc(R.title) + '</b><span class="dt">' + esc(R.detail) + '</span><p>' + esc(R.note) + '</p></div>';
+  }
   var nb = D.rows.filter(function(r){ return r.side === 'bot'; }).length, nt = D.rows.length - nb;
   document.getElementById('cards').innerHTML =
     '<div class="card"><div class="k">상승 전환</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
