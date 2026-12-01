@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>종목탐색 · 스페란데오</title>
+<style>
+  :root { --bg:#f6f7f9; --panel:#ffffff; --ink:#1a1d21; --muted:#6b7280; --line:#e6e8eb; --soft:#f1f3f5;
+    --accent:#3b5bdb; --tool:#eb6834; --up:#e03131; --down:#1971c2; --bull:#1b7f3b; --bear:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#0f1216; --panel:#171b21; --ink:#e8eaed; --muted:#9aa2ad; --line:#252b33;
+      --soft:#1f2530; --accent:#748ffc; --up:#ff6b6b; --down:#4dabf7; --bull:#4ade80; --bear:#ff8a80; }
+  }
+  :root[data-theme="dark"] { --bg:#0f1216; --panel:#171b21; --ink:#e8eaed; --muted:#9aa2ad; --line:#252b33;
+    --soft:#1f2530; --accent:#748ffc; --up:#ff6b6b; --down:#4dabf7; --bull:#4ade80; --bear:#ff8a80; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI","Malgun Gothic",sans-serif; line-height:1.5; }
+  .wrap { max-width:960px; margin:0 auto; padding:24px 20px 60px; }
+  .sub { color:var(--muted); font-size:13px; margin:8px 0 18px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:8px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card .k { color:var(--muted); font-size:13px; margin-bottom:4px; }
+  .card .v { font-size:26px; font-weight:700; }
+  h2 { font-size:17px; margin:30px 0 12px; }
+  .tablewrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:right; color:var(--muted); font-weight:600; font-size:12px; padding:8px 10px;
+    border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:6px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap;
+    font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align:left; }
+  tr:last-child td { border-bottom:none; }
+  td a { color:inherit; text-decoration:none; font-weight:600; border-bottom:1px dotted var(--muted); }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .chartcard { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px;
+    margin:12px 0; scroll-margin-top:12px; }
+  .chartcard .nm { font-weight:700; } .chartcard .code { color:var(--muted); font-size:12px; margin-left:6px; }
+  .pill { display:inline-block; padding:1px 9px; border-radius:10px; color:#fff; font-size:12px; margin-left:6px;
+    vertical-align:1px; }
+  .pill.bot { background:#1b7f3b; } .pill.top { background:#b3261e; }
+  .d { color:var(--muted); font-size:13px; margin-top:3px; }
+  canvas { width:100%; display:block; margin-top:8px; }
+  details { margin:8px 0; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  details .tablewrap { margin-top:8px; }
+  .note { color:var(--muted); font-size:12.5px; line-height:1.75; margin-top:8px; }
+  .muted { color:var(--muted); font-size:13px; }
+  footer { margin-top:28px; }
+  @media (max-width:640px) { .wrap { padding:16px 12px 60px; } .cards { grid-template-columns:1fr 1fr; }
+    .card .v { font-size:22px; } }
+</style>
+<style>
+  .pagehead { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .pagehead .ph-title { font-size:22px; margin:0; display:flex; align-items:center; gap:8px; letter-spacing:0; }
+  .subtabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .stab { text-decoration:none; font-size:13px; font-weight:700; padding:8px 16px; border-radius:999px;
+    border:1px solid var(--line, var(--grid, #e6e8eb)); color:var(--muted, #6b7280);
+    background:var(--panel, var(--surface, #fff)); }
+  .stab:hover { border-color:var(--tool, #eb6834); color:var(--tool, #eb6834); }
+  .stab.on { background:var(--tool, #eb6834); border-color:var(--tool, #eb6834); color:#fff; }
+  .stab.on:hover { color:#fff; }
+</style>
+</head><body>
+<div class="wrap">
+<div class="pagehead"><h1 class="ph-title">🔎 종목탐색</h1><div class="subtabs"><a class="stab" href="screener.html">🔥 주도주</a><a class="stab on" href="sperandeo.html">📐 스페란데오</a></div></div>
+<div class="sub" id="sub"></div>
+<div class="cards" id="cards"></div>
+<div id="lists"></div>
+<h2>지난 주 신호, 그 뒤 어떻게 됐나</h2>
+<div id="tracked"></div>
+<h2>읽는 법</h2>
+<p class="note">
+빅터 스페란데오(「전설의 프로 트레이더 빅 2」)의 추세선 · 1-2-3 규칙 · 2B 규칙을 그대로 코드로 옮겨 찾은 결과입니다.<br>
+<b>추세선</b> 기간 내 최저점(A)에서 최고점 이전의 저점(B)으로, 중간의 어떤 봉도 가로지르지 않게 그은 선<br>
+<b>1-2-3 완성</b> ① 추세선 돌파 ② 전고(저)점 재시험 실패 ③ 직전 저(고)점 돌파가 모두 충족<br>
+<b>2B</b> 신고점(신저점)을 찍고 이전 고점(저점) 안쪽으로 되돌아와 마감 — 가장 빠른 신호<br>
+<b>② 재시험 실패</b> ①+② 충족 · <b>②+③</b> 추세선은 아직 · <b>① 추세선 돌파</b> 첫 경고(표에만 표시)<br>
+<b>무효 기준</b> 이 가격을 넘으면(상승 전환은 아래로, 하락 전환은 위로) 신호가 틀린 것으로 봅니다<br>
+차트: 실선 = 추세선(○ = 기준점 A·B) · 점선 = 전고/전저점 · 파선 = 직전 반락 저점/반등 고점<br>
+후보군: 시가총액 2,000억 이상 · 20일 평균 거래대금 50억 이상. 그 주에 새로 난 신호 중 주말 종가까지 무효 기준을 건드리지 않은 것만 싣습니다.<br>
+참고: 2026-12 검증에서 이 신호들은 시장 방향과 같을 때만 통했습니다(지수가 120일선 아래일 때 상승 전환 신호는 대부분 무효).
+</p>
+<footer><p class="muted">본 자료는 규칙에 따라 자동 생성된 참고 자료이며 투자 권유가 아닙니다. · 매주 금요일 종가 기준 갱신</p></footer>
+</div>
+<nav class="bottomnav"><a class="nav-cell" href="index.html"><span class="ni">🏠</span><span class="nl">홈</span></a><a class="nav-cell" href="strategy.html"><span class="ni">📝</span><span class="nl">마켓 인사이트</span></a><a class="nav-cell active" href="screener.html"><span class="ni">🔎</span><span class="nl">종목탐색</span></a><a class="nav-cell" href="chart.html"><span class="ni">📈</span><span class="nl">분석</span></a><a class="nav-cell" href="briefs.html"><span class="ni">📰</span><span class="nl">뉴스</span></a></nav><script>
+function _tgCur(){
+  var t = document.documentElement.dataset.theme;
+  if(t) return t;
+  return (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+}
+function _tgSync(){
+  var b = document.getElementById('theme-toggle');
+  if(b) b.textContent = _tgCur() === 'dark' ? '\u2600\uFE0F' : '\uD83C\uDF19';
+}
+function _tgTheme(){
+  var next = _tgCur() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch(e) {}
+  _tgSync();
+}
+(function(){
+  try {
+    var t = localStorage.getItem('theme');
+    if(t){ document.documentElement.dataset.theme = t; }
+  } catch(e) {}
+  _tgSync();
+})();
+</script>
+<style>
+  #theme-toggle { position:fixed; top:14px; right:14px; z-index:60; width:38px; height:38px;
+    border-radius:50%; border:1px solid var(--line); background:var(--panel); font-size:16px;
+    line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 2px 8px rgba(0,0,0,.12); transition:border-color .15s; padding:0; }
+  #theme-toggle:hover { border-color:var(--accent); }
+</style><script id="embed-hide">(function(){var e=window.self!==window.top,q=null;try{q=new URLSearchParams(location.search).get("theme")}catch(x){}if(q==="dark"||q==="light"){document.documentElement.dataset.theme=q;if(e){try{localStorage.setItem("theme",q)}catch(x){}}}if(e){var s=document.createElement("style");s.textContent=".bottomnav,#theme-toggle{display:none!important}body{padding-bottom:0!important}";document.head.appendChild(s);}})();</script><script id="gc-cfg">(function(){var s=false;try{s=sessionStorage.getItem("gc-skip")==="1";sessionStorage.removeItem("gc-skip")}catch(x){}window.goatcounter={no_onload:s,path:function(){return location.host+(window.self!==window.top?"/embed":"")+location.pathname}}})();</script><script data-goatcounter="https://park.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script><script>
+(function(){
+  if(!/^https?:$/.test(location.protocol)) return;   // file:// 등에서는 동작 안 함
+  var POLL = 5 * 60 * 1000;                          // 5분마다 확인
+  var tag = null;
+  function stamp(res){
+    return res.headers.get('etag') || res.headers.get('last-modified')
+        || res.headers.get('content-length');
+  }
+  function check(){
+    fetch(location.pathname, { method:'HEAD', cache:'no-store' }).then(function(res){
+      if(!res.ok) return;
+      var s = stamp(res);
+      if(!s) return;                  // 판별 정보가 없으면 새로고침하지 않는다
+      if(tag === null){ tag = s; return; }   // 첫 확인은 기준값만 기록
+      if(s !== tag){ try{sessionStorage.setItem("gc-skip","1")}catch(x){} location.reload(); }
+    }).catch(function(){});
+  }
+  window.__checkUpdate = check;       // 콘솔에서 즉시 확인용
+  check();
+  setInterval(check, POLL);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') check();
+  });
+})();
+</script>
+<script src="sperandeo_data.js"></script>
+<script>
+(function(){
+  var D = window.SPERANDEO; if(!D) return;
+  var KIND = {P3:'1-2-3 완성', '2B':'2B', P2:'② 재시험 실패', P23:'②+③', P1:'① 추세선 돌파'};
+  var DOW = '일월화수목금토';
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fp(v){ return Math.abs(v) >= 100 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(2); }
+  function pct(v){ return '<span class="' + (v > 0 ? 'up' : v < 0 ? 'down' : '') + '">' + (v > 0 ? '+' : '') + v.toFixed(1) + '%</span>'; }
+  function md(s){ var d = new Date(s + 'T00:00:00'); return s.slice(5) + '(' + DOW[d.getDay()] + ')'; }
+
+  document.getElementById('sub').textContent = D.date + '(' + D.dow + ') 종가 기준 · 이번 주 ' + D.n_days +
+    '거래일에 새로 난 스페란데오 1-2-3 · 2B 신호 · 매주 금요일 갱신';
+  var nb = D.rows.filter(function(r){ return r.side === 'bot'; }).length, nt = D.rows.length - nb;
+  document.getElementById('cards').innerHTML =
+    '<div class="card"><div class="k">상승 전환</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
+    '<div class="card"><div class="k">하락 전환</div><div class="v" style="color:var(--bear)">' + nt + '</div></div>' +
+    '<div class="card"><div class="k">후보군</div><div class="v">' + D.n_codes.toLocaleString('ko-KR') + '</div></div>';
+
+  var charts = {}, html = '';
+  [['bot', '🟢 상승 전환'], ['top', '🔴 하락 전환']].forEach(function(g){
+    var side = g[0], rs = D.rows.filter(function(r){ return r.side === side; });
+    html += '<h2>' + g[1] + ' — ' + rs.length + '건</h2>';
+    if(!rs.length){ html += '<p class="muted">이번 주에는 없습니다.</p>'; return; }
+    html += '<div class="tablewrap"><table><tr><th>종목</th><th>신호</th><th>신호일</th><th>종가</th><th>주간</th>' +
+            '<th>무효 기준</th><th>거리</th><th>거래대금</th></tr>';
+    rs.forEach(function(r){
+      var nm = r.ch ? '<a href="#' + side + r.code + '">' + esc(r.name) + '</a>' : esc(r.name);
+      html += '<tr><td>' + nm + '</td><td>' + KIND[r.kind] + '</td><td>' + md(r.sig) + '</td><td>' + fp(r.close) +
+              '</td><td>' + pct(r.wk) + '</td><td>' + fp(r.stop) + '</td><td>' +
+              Math.abs((r.stop / r.close - 1) * 100).toFixed(1) + '%</td><td>' + r.tv.toLocaleString('ko-KR') + '억</td></tr>';
+    });
+    html += '</table></div>';
+    rs.forEach(function(r){
+      if(!r.ch) return;
+      var id = side + r.code; charts[id] = r;
+      html += '<div class="chartcard" id="' + id + '"><span class="nm">' + esc(r.name) + '</span><span class="code">' +
+              r.code + '</span><span class="pill ' + side + '">' + KIND[r.kind] + '</span>' +
+              '<div class="d">신호일 ' + md(r.sig) + ' · ' + esc(r.desc) + '</div>' +
+              '<div class="d">종가 ' + fp(r.close) + ' · 주간 ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
+              '<canvas data-id="' + id + '"></canvas></div>';
+    });
+  });
+  document.getElementById('lists').innerHTML = html;
+
+  // ---- 지난 주 추적 ----
+  var T = D.tracked || [], th = '';
+  if(!T.length){ th = '<p class="muted">아직 지난 주 기록이 없습니다.</p>'; }
+  else {
+    th = '<div class="tablewrap"><table><tr><th>기준일</th><th>상승 전환</th><th>평균 등락</th><th>오른 종목</th><th>무효</th>' +
+         '<th>하락 전환</th><th>평균 등락</th><th>내린 종목</th><th>무효</th></tr>';
+    T.forEach(function(w){
+      th += '<tr><td>' + w.date + '</td>';
+      ['bot', 'top'].forEach(function(side, k){
+        var it = w.items.filter(function(x){ return x.side === side; });
+        if(k === 0) th += '<td style="text-align:right">' + it.length + '</td>'; else th += '<td>' + it.length + '</td>';
+        if(!it.length){ th += '<td>-</td><td>-</td><td>-</td>'; return; }
+        var avg = it.reduce(function(a, x){ return a + x.ret; }, 0) / it.length;
+        var good = it.filter(function(x){ return side === 'bot' ? x.ret > 0 : x.ret < 0; }).length;
+        th += '<td>' + pct(avg) + '</td><td>' + good + '/' + it.length + '</td><td>' +
+              it.filter(function(x){ return x.hit; }).length + '</td>';
+      });
+      th += '</tr>';
+    });
+    th += '</table></div><p class="note">각 기준일 종가에서 ' + D.date + ' 종가까지의 등락입니다. 상승 전환은 올라야, ' +
+          '하락 전환은 내려야 맞은 것입니다. 무효 = 그 뒤 무효 기준을 건드린 종목 수.</p>';
+    T.forEach(function(w){
+      th += '<details><summary>' + w.date + ' 기준 ' + w.items.length + '종목 자세히</summary><div class="tablewrap"><table>' +
+            '<tr><th>종목</th><th>신호</th><th>기준일 종가</th><th>현재</th><th>등락</th><th>무효 기준</th><th>상태</th></tr>';
+      w.items.slice().sort(function(a, b){ return a.side === b.side ? b.ret - a.ret : (a.side < b.side ? -1 : 1); })
+        .forEach(function(x){
+          th += '<tr><td>' + esc(x.name) + '</td><td>' + (x.side === 'bot' ? '상승 ' : '하락 ') + KIND[x.kind] + '</td><td>' +
+                fp(x.close) + '</td><td>' + fp(x.now) + '</td><td>' + pct(x.ret) + '</td><td>' + fp(x.stop) + '</td><td>' +
+                (x.hit ? '무효' : '유효') + '</td></tr>';
+        });
+      th += '</table></div></details>';
+    });
+  }
+  document.getElementById('tracked').innerHTML = th;
+
+  // ---- 차트(캔버스) ----
+  function nice(range, n){
+    var raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+  }
+  function draw(cv){
+    var r = charts[cv.dataset.id], c = r.ch, n = c.c.length, top = r.side === 'top';
+    var cs = getComputedStyle(document.documentElement);
+    var col = function(k){ return cs.getPropertyValue(k).trim(); };
+    var UP = col('--up'), DN = col('--down'), LINE = col('--line'), MUT = col('--muted'),
+        SC = top ? col('--bear') : col('--bull');
+    var W = cv.clientWidth, H = Math.max(230, Math.round(W * 0.44)), dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+    var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var pl = 6, pr = 62, pt = 24, pb = 22, bw = (W - pl - pr) / (n + 4);
+    var lo = Math.min.apply(null, c.l), hi = Math.max.apply(null, c.h), pad = (hi - lo) * 0.08 || 1;
+    var X = function(i){ return pl + (i + 0.5) * bw; };
+    var Y = function(v){ return pt + (hi + pad - v) / (hi - lo + 2 * pad) * (H - pt - pb); };
+    g.font = '11px -apple-system,"Segoe UI","Malgun Gothic",sans-serif'; g.textBaseline = 'middle';
+    // 눈금
+    var st = nice(hi - lo, 4);
+    g.strokeStyle = LINE; g.fillStyle = MUT; g.lineWidth = 1; g.textAlign = 'left';
+    for(var v = Math.ceil((lo - pad) / st) * st; v <= hi + pad; v += st){
+      g.beginPath(); g.moveTo(pl, Y(v)); g.lineTo(W - pr, Y(v)); g.stroke();
+      g.fillText(fp(v), W - pr + 6, Y(v));
+    }
+    g.textAlign = 'center';
+    var nt = W < 480 ? 3 : (W < 720 ? 4 : 6);          // 좁은 화면에서 날짜가 겹치지 않게
+    for(var k = 0; k < nt; k++){
+      var i = Math.round(k * (n - 1) / (nt - 1)), s = String(c.d[i]);
+      g.fillText(s.slice(0, 2) + '-' + s.slice(2, 4) + '-' + s.slice(4), Math.min(Math.max(X(i), 30), W - pr - 26), H - 9);
+    }
+    // 봉
+    var body = Math.max(1, bw * 0.62);
+    for(i = 0; i < n; i++){
+      var u = c.c[i] >= c.o[i]; g.strokeStyle = g.fillStyle = u ? UP : DN;
+      g.beginPath(); g.moveTo(X(i), Y(c.h[i])); g.lineTo(X(i), Y(c.l[i])); g.stroke();
+      var y0 = Y(Math.max(c.o[i], c.c[i])), y1 = Y(Math.min(c.o[i], c.c[i]));
+      g.fillRect(X(i) - body / 2, y0, body, Math.max(1, y1 - y0));
+    }
+    g.save(); g.beginPath(); g.rect(pl, 2, W - pl - pr, H - pb - 2); g.clip();
+    function tag(i, txt){
+      if(i == null || i < 0) return;
+      var y = top ? Y(c.h[i]) - 14 : Y(c.l[i]) + 14, w = g.measureText(txt).width + 10;
+      g.fillStyle = top ? '#b3261e' : '#1b7f3b';
+      g.beginPath(); g.roundRect ? g.roundRect(X(i) - w / 2, y - 9, w, 18, 4) : g.rect(X(i) - w / 2, y - 9, w, 18); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 11px sans-serif'; g.fillText(txt, X(i), y + 0.5);
+    }
+    var s2 = c.st, b = c.b2;
+    if(s2){
+      g.strokeStyle = SC; g.lineWidth = 1.6; g.setLineDash([]);
+      var xa = Math.max(s2.iA, 0), xe = n + 3;
+      g.beginPath(); g.moveTo(X(xa), Y(s2.A + s2.slope * (xa - s2.iA))); g.lineTo(X(xe), Y(s2.A + s2.slope * (xe - s2.iA))); g.stroke();
+      [[s2.iA, s2.A], [s2.iB, s2.B]].forEach(function(p){
+        if(p[0] < 0) return; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 4.5, 0, 6.3); g.stroke();
+      });
+      g.lineWidth = 1; g.setLineDash([2, 3]);
+      g.beginPath(); g.moveTo(X(Math.max(s2.iH, 0)), Y(s2.H)); g.lineTo(X(n - 1), Y(s2.H)); g.stroke();
+      if(s2.R != null){
+        g.strokeStyle = MUT; g.setLineDash([6, 4]);
+        g.beginPath(); g.moveTo(X(Math.max(s2.iR, 0)), Y(s2.R)); g.lineTo(X(n - 1), Y(s2.R)); g.stroke();
+      }
+      g.setLineDash([]); tag(s2.i1, '1'); tag(s2.iT, '2'); tag(s2.i3, '3');
+    }
+    if(b){
+      g.strokeStyle = SC; g.lineWidth = 1.4; g.setLineDash([]);
+      g.beginPath(); g.moveTo(X(Math.max(b.iP, 0)), Y(b.P)); g.lineTo(X(b.ie), Y(b.P)); g.stroke();
+      tag(b.iX, '2B');
+    }
+    g.restore(); cv._drawn = true;
+  }
+  var cvs = [].slice.call(document.querySelectorAll('canvas[data-id]'));
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting && !e.target._drawn) draw(e.target); });
+    }, { rootMargin:'400px' });
+    cvs.forEach(function(cv){ io.observe(cv); });
+  } else { cvs.forEach(draw); }
+  function redraw(){ cvs.forEach(function(cv){ if(cv._drawn) draw(cv); }); }
+  var tm; window.addEventListener('resize', function(){ clearTimeout(tm); tm = setTimeout(redraw, 150); });
+  new MutationObserver(redraw).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+  if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+})();
+</script>
+<style>
+  .bottomnav { position:fixed; left:0; right:0; bottom:0; z-index:50; display:flex; justify-content:center; gap:2px;
+    background:color-mix(in srgb,var(--panel) 92%,transparent); backdrop-filter:blur(10px);
+    border-top:1px solid var(--line); padding:8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .bottomnav .nav-cell { display:flex; flex-direction:column; align-items:center; gap:3px; text-decoration:none; color:var(--muted);
+    padding:6px 4px; border-radius:12px; flex:1 1 0; max-width:96px; transition:color .15s,background .15s; }
+  .bottomnav .nav-cell:hover { color:var(--accent); }
+  .bottomnav .nav-cell.active { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+  .bottomnav .ni { font-size:20px; line-height:1; }
+  .bottomnav .nl { font-size:11px; font-weight:600; }
+  body { padding-bottom:92px; }
+</style>
+</body></html>

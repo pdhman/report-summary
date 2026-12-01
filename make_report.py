@@ -454,6 +454,9 @@ def build_index():
     site_nav.build_hub(
         os.path.join(OUT_DIR, "screener.html"), "종목탐색", "stock",
         "report_*.html", r"report_(\d{8})\.html$",
+        # 하위 탭(주도주 · 스페란데오 …). 탭 줄에 '종목탐색' 제목이 있으므로 본문의 같은 제목은 숨긴다.
+        head=site_nav.stock_head("leaders"),
+        extra=site_nav.STOCK_HEAD_CSS + "<style>#view .day header h1 { display:none; }</style>",
     )
 
 

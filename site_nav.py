@@ -101,6 +101,38 @@ _AUTOREFRESH_SCRIPT = """<script>
 </script>"""
 
 
+# ---- 종목탐색 하위 탭 (분석 탭의 📈 차트 · ☀️ 계절성 … 과 같은 모양) --------------------
+# 전략을 추가할 때는 여기에 한 줄 넣고, 그 전략 페이지 맨 위에 stock_head("키") 와
+# STOCK_HEAD_CSS 를 넣는다. 주도주(screener.html)는 매일 15:30 재생성되며 이 목록을 따라간다.
+# 스페란데오 페이지 틀은 `python sperandeo/publish.py` 로 다시 만든다.
+STOCK_TABS = [
+    ("leaders",   "🔥 주도주",     "screener.html"),    # 주도섹터 필터링 자동 스크리너(매일)
+    ("sperandeo", "📐 스페란데오", "sperandeo.html"),   # 1-2-3 · 2B 추세 전환(매주 금)
+]
+
+
+def stock_head(active):
+    tabs = "".join(
+        f'<a class="stab{" on" if key == active else ""}" href="{href}">{label}</a>'
+        for key, label, href in STOCK_TABS
+    )
+    return f'<div class="pagehead"><h1 class="ph-title">🔎 종목탐색</h1><div class="subtabs">{tabs}</div></div>'
+
+
+# 페이지마다 CSS 변수 이름이 달라(--panel/--surface, --line/--grid) fallback 을 둔다.
+STOCK_HEAD_CSS = """<style>
+  .pagehead { display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+  .pagehead .ph-title { font-size:22px; margin:0; display:flex; align-items:center; gap:8px; letter-spacing:0; }
+  .subtabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .stab { text-decoration:none; font-size:13px; font-weight:700; padding:8px 16px; border-radius:999px;
+    border:1px solid var(--line, var(--grid, #e6e8eb)); color:var(--muted, #6b7280);
+    background:var(--panel, var(--surface, #fff)); }
+  .stab:hover { border-color:var(--tool, #eb6834); color:var(--tool, #eb6834); }
+  .stab.on { background:var(--tool, #eb6834); border-color:var(--tool, #eb6834); color:#fff; }
+  .stab.on:hover { color:#fff; }
+</style>"""
+
+
 def nav_html(active):
     cells = "".join(
         f'<a class="nav-cell{" active" if key == active else ""}" href="{href}">'
@@ -235,7 +267,7 @@ def extract_style(html):
 
 
 def build_hub(out_path, title, section, glob_name, id_regex, fallback_style="",
-              tabs="", view_attr="", extra=""):
+              tabs="", view_attr="", extra="", head=""):
     """날짜별 페이지들을 모아 허브(날짜 바 + 본문 전환) 페이지 생성.
 
     tabs/view_attr/extra 는 본문 안 탭이 필요한 섹션용(뉴스=시장의 시선·오늘의 뉴스).
@@ -244,6 +276,7 @@ def build_hub(out_path, title, section, glob_name, id_regex, fallback_style="",
       tabs      : 날짜 바 아래에 넣을 탭 바 HTML
       view_attr : <div id="view"> 에 붙일 속성(예: ' data-tab="gaze"') — 첫 탭 초기값
       extra     : 끝에 덧붙일 <style>/<script>
+      head      : 날짜 바 '위'에 넣을 HTML(예: 종목탐색 하위 탭 stock_head)
     """
     d = os.path.dirname(out_path) or "."
     entries = []
@@ -266,7 +299,7 @@ def build_hub(out_path, title, section, glob_name, id_regex, fallback_style="",
         panels.append(f'<div class="day" id="day-{ymd}"{hide}>{extract_wrap_inner(html)}</div>')
 
     dates = [ymd for ymd, _ in entries]
-    body = (f'<div class="wrap">{_datebar(dates, dates[0])}{tabs}'
+    body = (f'<div class="wrap">{head}{_datebar(dates, dates[0])}{tabs}'
             f'<div id="view"{view_attr}>{"".join(panels)}</div></div>\n{nav_html(section)}')
     full = ("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
