@@ -13,6 +13,7 @@
 점검 항목
   ① 홈 카드 날짜: 카드마다 '이 시각이면 최소 이 날짜여야 한다'는 기대값과 비교
   ② 주요 페이지: HTTP 200 · 빈 안내문('아직 게시되지 않았습니다') 아님 · 너무 작지 않음
+     + 홈 카드가 없는 하위 탭(종목탐색 › SEPA·VCP)은 데이터 파일의 기준일이 기대 날짜 이상인지
   ③ 오늘 시황 원본 md / 마감시황 md / 시장의 시선 json 이 GitHub 에 있는지
   ④ 작업 스케줄러: 이 폴더의 예약 작업 중 오늘 실행됐는데 결과 코드가 실패인 것
   ⑤ 로컬 git: 리베이스 멈춤 · main 아님 · 푸시 안 된 커밋 · 추적 파일 미커밋 수정(→ 17:30 자동화 실패 원인)
@@ -53,8 +54,14 @@ CARDS = {
     "leverage.html":   ("시장 레버리지",       "시장레버리지_1730_수집",  "prev"),
 }
 PAGES = ["index.html", "briefs.html", "screener.html", "market.html", "flow.html",
-         "leverage.html", "crypto.html", "insights.html", "strategy.html", "rs.html"]
+         "leverage.html", "crypto.html", "insights.html", "strategy.html", "rs.html", "sepa.html"]
 MIN_BYTES = 3000
+
+# 홈 카드가 없는 하위 탭: 페이지가 읽는 데이터 파일 안의 기준일("date":"YYYY-MM-DD")로 점검한다.
+#   데이터 파일 → (이름, 담당 예약 작업, 기대 규칙(CARDS 와 같은 규칙), 페이지)
+DATA_PAGES = {
+    "sepa_data.js": ("종목탐색 › SEPA·VCP", "SEPA_1705_게시", "pm_today", "sepa.html"),   # 평일 17:05(재시도 18:10)
+}
 
 # 작업 결과 코드 중 실패가 아닌 것: 0 성공 · 267009 실행 중 · 267011 아직 안 돔 · 267014 사용자가 중지
 OK_CODES = {0, 267009, 267011, 267014}
@@ -233,6 +240,24 @@ def main():
                 issues.append({"kind": "page", "what": f"페이지 이상: {p}", "detail": bad, "card": p})
         except Exception as e:
             issues.append({"kind": "page", "what": f"페이지 접속 실패: {p}", "detail": str(e)[:150], "card": p})
+    # ②-b 하위 탭 데이터 기준일
+    for js, (name, task, rule, page) in DATA_PAGES.items():
+        try:
+            r = get(f"{SITE}/{js}")
+            m = re.search(r'"date":"(\d{4}-\d{2}-\d{2})"', r.text[:500]) if r.ok else None
+            if not m:
+                issues.append({"kind": "data", "what": f"데이터 파일 이상: {name}",
+                               "detail": f"{js} " + (f"HTTP {r.status_code}" if not r.ok else "기준일을 읽지 못함"),
+                               "card": page, "task": task})
+                continue
+            need, label = expected_min(rule, slot, today, prev, tdays, now)
+            if need and parse_date(m.group(1)) < need:
+                issues.append({"kind": "data", "what": f"페이지 기준일 오래됨: {name}",
+                               "detail": f"기준일 '{m.group(1)}' · 기대 {label}", "card": page, "task": task})
+        except Exception as e:
+            issues.append({"kind": "data", "what": f"데이터 파일 접속 실패: {name}", "detail": str(e)[:150],
+                           "card": page, "task": task})
+
     ymd = today.strftime("%Y%m%d")
     try:
         r = get(f"{SITE}/brief_{ymd}.html")
