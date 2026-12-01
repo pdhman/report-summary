@@ -1,5 +1,5 @@
 {
- "date": "2026-11-30 07:45",
+ "date": "2026-12-01 10:15",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,31 +9,31 @@
   "title": "Fed Decision in December?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.945,
-   "d24": 0.0
+   "prob": 0.952,
+   "d24": 0.007
   },
-  "mean": 24.313,
-  "mean_d24": 0.023,
+  "mean": 24.838,
+  "mean_d24": 0.45,
   "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
  },
  "recession": {
-  "prob": 0.0295,
-  "d24": 0.0005,
+  "prob": 0.023,
+  "d24": -0.0065,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "December 31 · US x Iran Effective Ceasefire by December 31?",
-  "pmss": 67.5,
+  "q": "January 31, 2027 · US-Iran Hormuz Agreement by January 31, 2027?",
+  "pmss": 67.3,
   "band": "Interest",
-  "d24": 0.05,
-  "prob": 0.955
+  "d24": 0.025,
+  "prob": 0.195
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 67.5
+  "top_pmss": 67.3
  },
  "alerts": 0,
- "n_markets": 525,
+ "n_markets": 500,
  "source": "direct"
 }
