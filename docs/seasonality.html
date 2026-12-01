@@ -1236,7 +1236,7 @@ function setupDailyHover() {
 }
 // ---------- 이달의 계절성 카드 ----------
 // 페이지를 여는 달(한국 시간)에 맞춰 대표 종목의 그 달 통계를 자동 계산한다. 별도 예약 작업 없음.
-const MC_SYMBOLS = [["^KS11", "코스피"], ["^KQ11", "코스닥"], ["005930.KS", "삼성전자"], ["000660.KS", "SK하이닉스"]];
+const MC_SYMBOLS = [["^KS11", "코스피"], ["^KQ11", "코스닥"], ["000660.KS", "SK하이닉스"], ["^GSPC", "S&P500"], ["QQQ", "나스닥100"], ["BTC-USD", "비트코인"], ["GLD", "금"]];
 
 function monthCardStats(e, M, curKey) {
   const { dates, closes } = e;
