@@ -104,11 +104,13 @@ _AUTOREFRESH_SCRIPT = """<script>
 # ---- 종목탐색 하위 탭 (분석 탭의 📈 차트 · ☀️ 계절성 … 과 같은 모양) --------------------
 # 전략을 추가할 때는 여기에 한 줄 넣고, 그 전략 페이지 맨 위에 stock_head("키") 와
 # STOCK_HEAD_CSS 를 넣는다. 주도주(screener.html)는 매일 15:30 재생성되며 이 목록을 따라간다.
-# 스페란데오 페이지 틀은 `python sperandeo/publish.py`, SEPA·VCP 는 `python sepa/publish.py --page` 로 다시 만든다.
+# 스페란데오 페이지 틀은 `python sperandeo/publish.py`, SEPA·VCP 는 `python sepa/publish.py --page`,
+# TD 시퀀셜은 `python td-sequential/publish.py --page` 로 다시 만든다.
 STOCK_TABS = [
     ("leaders",   "🔥 주도주",     "screener.html"),    # 주도섹터 필터링 자동 스크리너(매일)
     ("sperandeo", "📐 스페란데오", "sperandeo.html"),   # 1-2-3 · 2B 추세 전환(매주 금)
     ("sepa",      "🎯 SEPA·VCP",  "sepa.html"),        # 미너비니 추세 템플릿 + VCP 유사도(sepa/publish.py)
+    ("td",        "🔢 TD 시퀀셜",  "td.html"),          # 관심종목 TD Sequential 일봉·주봉 카운트(td-sequential/publish.py, 평일)
 ]
 
 
