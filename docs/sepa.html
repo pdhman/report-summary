@@ -100,8 +100,7 @@
 이 가운데 <b>최근 5거래일 평균 거래대금이 150억 원 이상</b>인 종목만 목록에 싣습니다(거래대금 = 종가 × 거래량, 표의 '거래대금'이 이 값).
 점수는 거르기 전 후보군 전체를 기준으로 매깁니다.
 52주 저점에서 25% 이상 오르지 못한 종목은 VCP 점수를 주지 않습니다.<br>
-<b>과거 검증</b> 2024~2026년 88개 시점에서 점수 상위 10% 종목은 이후 한 달 동안 전체 평균보다 2.2%p 더 올랐지만, 시장을 이긴 비율은 52%였습니다.
-점수가 높다고 오르는 것은 아니며, 소수의 큰 상승이 평균을 끌어올리는 구조입니다.
+<span id="bt"></span>
 </p>
 <footer><p class="muted">본 자료는 규칙에 따라 자동 생성된 참고 자료이며 투자 권유가 아닙니다.</p></footer>
 </div>
@@ -194,6 +193,19 @@ function _tgTheme(){
     '<div class="card"><div class="k">최고 · 중간 점수</div><div class="v">' + D.best.toFixed(1) + '<small>중간 ' + D.median.toFixed(1) + '</small></div></div>' +
     '<div class="card"><div class="k">후보군' + (D.min_tv ? ' (거래대금 ' + D.min_tv + '억↑)' : '') + '</div><div class="v">' +
     D.n_stock.toLocaleString('ko-KR') + '<small>+ ETF ' + D.n_etf + '</small></div></div>';
+
+  // ---- 과거 검증 문장: 백테스트 요약 수치로 채운다(sepa/backtest.py 를 다시 돌리면 다음 게시 때 바뀜) ----
+  if(D.bt){
+    var B = D.bt, sg = function(v){ return (v > 0 ? '+' : '') + v.toFixed(1); };
+    var t = '<b>과거 검증</b> ' + B['from'] + ' ~ ' + B.to + ' 사이 ' + B.n + '개 시점을 지금과 같은 조건(거래대금 ' + B.min_tv +
+      '억 원 이상 주식)으로 다시 계산했습니다. 점수 상위 30종목은 이후 한 달 동안 같은 조건 종목 평균보다 ' +
+      Math.abs(B.mean).toFixed(1) + '%p ' + (B.mean >= 0 ? '더' : '덜') + ' 올랐지만, 평균을 이긴 종목은 ' + B.win.toFixed(0) + '%' +
+      (B.win < 50 ? '로 절반에 못 미쳤습니다. ' : '였습니다. ') +
+      '소수의 큰 상승이 평균을 끌어올리는 구조이며, 점수가 높다고 오르는 것은 아닙니다.';
+    if(B.up != null && B.down != null)
+      t += ' 지수가 120일선 아래였던 시점에는 상위 30종목의 한 달 수익률이 평균 ' + sg(B.down) + '%, 위였던 시점에는 ' + sg(B.up) + '%였습니다.';
+    document.getElementById('bt').innerHTML = t;
+  }
 
   var charts = {};
   function section(key, title, rows){
