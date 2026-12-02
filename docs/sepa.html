@@ -97,6 +97,8 @@
 <b>상태</b> 돌파 전 = 오늘 고가가 아직 피벗 아래 · 돌파 시도 = 장중에 피벗에 닿았지만 종가는 아래 · 피벗 돌파 = 종가가 피벗 위<br>
 차트: 노란 음영 = 조정 구간(베이스) · 보라색 선 = 탐지한 고점·저점 · 초록 점선 = 피벗 · 아래 막대 = 거래량(회색 선은 50일 평균)<br>
 후보군: 코스피·코스닥 시가총액 1,000억 원 이상(관리종목·스팩 제외), ETF 는 순자산 1,000억 원 이상(레버리지·인버스 제외).
+이 가운데 <b>최근 5거래일 평균 거래대금이 150억 원 이상</b>인 종목만 목록에 싣습니다(거래대금 = 종가 × 거래량, 표의 '거래대금'이 이 값).
+점수는 거르기 전 후보군 전체를 기준으로 매깁니다.
 52주 저점에서 25% 이상 오르지 못한 종목은 VCP 점수를 주지 않습니다.<br>
 <b>과거 검증</b> 2024~2026년 88개 시점에서 점수 상위 10% 종목은 이후 한 달 동안 전체 평균보다 2.2%p 더 올랐지만, 시장을 이긴 비율은 52%였습니다.
 점수가 높다고 오르는 것은 아니며, 소수의 큰 상승이 평균을 끌어올리는 구조입니다.
@@ -173,6 +175,7 @@ function _tgTheme(){
       return (k === 'T' || k === 'W') ? '<span class="' + k + '">' + esc(t) + '</span>' : esc(t);
     }).join(' · ');
   }
+  function tvf(r){ return r.tv == null ? '-' : r.tv.toLocaleString('ko-KR') + '억'; }
   function state(r){
     if(r.pivot == null) return '<span class="st">-</span>';
     if(r.close >= r.pivot) return '<span class="st">피벗 돌파</span>';
@@ -189,19 +192,20 @@ function _tgTheme(){
   document.getElementById('cards').innerHTML =
     '<div class="card"><div class="k">70점 이상 (주식)</div><div class="v" style="color:var(--tool)">' + D.n70 + '<small>종목</small></div></div>' +
     '<div class="card"><div class="k">최고 · 중간 점수</div><div class="v">' + D.best.toFixed(1) + '<small>중간 ' + D.median.toFixed(1) + '</small></div></div>' +
-    '<div class="card"><div class="k">후보군</div><div class="v">' + D.n_stock.toLocaleString('ko-KR') + '<small>+ ETF ' + D.n_etf + '</small></div></div>';
+    '<div class="card"><div class="k">후보군' + (D.min_tv ? ' (거래대금 ' + D.min_tv + '억↑)' : '') + '</div><div class="v">' +
+    D.n_stock.toLocaleString('ko-KR') + '<small>+ ETF ' + D.n_etf + '</small></div></div>';
 
   var charts = {};
   function section(key, title, rows){
     var h = '<div class="grp" data-g="' + key + '"><h2>' + title + ' — 상위 ' + rows.length + '</h2>';
     if(!rows.length) return h + '<p class="muted">해당 종목이 없습니다.</p></div>';
     h += '<div class="tablewrap"><table><tr><th>#</th><th>종목</th><th>유사도</th><th>트렌드</th><th>RS</th><th>VCP</th>' +
-         '<th>종가</th><th>전일비</th><th>피벗까지</th><th>상태</th></tr>';
+         '<th>종가</th><th>전일비</th><th>피벗까지</th><th>거래대금</th><th>상태</th></tr>';
     rows.forEach(function(r, i){
       h += '<tr><td>' + (i + 1) + '</td><td><a href="#' + key + r.code + '">' + esc(r.name) + '</a></td><td class="sc">' +
            r.s.toFixed(1) + '</td><td>' + r.t.toFixed(1) + '</td><td>' + r.rs.toFixed(1) + '</td><td>' + r.v.toFixed(1) +
            '</td><td>' + fp(r.close) + '</td><td>' + pct(r.chg) + '</td><td>' + (r.pd == null ? '-' : pct(r.pd)) +
-           '</td><td>' + state(r) + '</td></tr>';
+           '</td><td>' + tvf(r) + '</td><td>' + state(r) + '</td></tr>';
     });
     h += '</table></div>';
     rows.forEach(function(r, i){
@@ -209,7 +213,7 @@ function _tgTheme(){
       h += '<div class="chartcard" id="' + id + '"><span class="rk">' + (i + 1) + '</span><span class="nm">' + esc(r.name) +
            '</span><span class="code">' + r.code + ' · ' + esc(r.mkt) + '</span><span class="pill">유사도 ' + r.s.toFixed(1) + '</span>' +
            '<div class="d">트렌드 ' + r.t.toFixed(1) + '/40 · RS ' + r.rs.toFixed(1) + '/20 · VCP ' + r.v.toFixed(1) + '/40 · 종가 ' +
-           fp(r.close) + ' (' + pct(r.chg) + ')</div>' +
+           fp(r.close) + ' (' + pct(r.chg) + ') · 거래대금 ' + tvf(r) + '</div>' +
            '<div class="d">' + pat(r.pat) + (r.pivot == null ? '' : ' · 피벗 ' + fp(r.pivot) + ' (' + pct(r.pd) + ') ' + state(r)) + '</div>' +
            '<canvas data-id="' + id + '"></canvas></div>';
     });
