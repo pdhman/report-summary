@@ -1315,7 +1315,7 @@ def judge(data):
     add("레버리지", "CoreWeave 분기 capex YoY (SEC)", v, "%",
         f"{TH['crwv_capex_yoy']:.0f}% 이하 (감소 전환)", v is not None and v <= TH["crwv_capex_yoy"])
     v = m.get("crwv_op_consensus_rev")
-    add("레버리지", "코어위브 내년 영업이익 컨센서스 수정폭 (직전 집계 대비, 수동)", v, "%",
+    add("레버리지", "코어위브 내년 조정 영업이익 컨센서스 수정폭 (직전 집계 대비, 수동)", v, "%",
         f"{TH['crwv_op_consensus_rev']:.0f}% 이하 (하향 수정)", v is not None and v <= TH["crwv_op_consensus_rev"])
     cds = data["leverage"].get("cds") or {}
     v = (cds.get("level") or {}).get("ORCL")
@@ -1422,7 +1422,7 @@ def build_scenario(data):
         ],
         "neo": [
             I("코어위브 부도 보험료(CDS)", cds.get("CRWV"), 400, 1200, 3, "bp"),
-            I("코어위브 영업이익/이자비용", cover, 150, 30, 2, "%"),
+            I("코어위브 조정 영업이익/이자비용", cover, 150, 30, 2, "%"),
             I("코어위브 내년 영업이익 예상 수정폭", m.get("crwv_op_consensus_rev"), 5, -15, 2, "%", 1, True),
             I("코어위브 설비투자 증가율(1년 전 대비)", m.get("crwv_capex_yoy"), 50, -20, 1, "%", 0, True),
             I("네오클라우드 주가 낙폭(1년 고점 대비)", m.get("neocloud_dd_avg"), -20, -70, 2, "%", 1),
@@ -1899,10 +1899,10 @@ TEMPLATE = r"""<!DOCTYPE html>
       <div class="card"><h3>CoreWeave 분기 capex ($B)</h3>
         <p class="note">코어위브가 분기마다 시설에 쓰는 돈입니다(공시 기준). 코어위브는 GPU를 담보로 빌린 돈으로 데이터센터를 짓기 때문에, 이 금액이 갑자기 줄면 돈줄이 막혔다는 신호입니다.</p>
         <div id="ch-crwv"></div></div>
-      <div class="card"><h3>CoreWeave 영업이익 vs 이자비용 ($B, 최근 4분기 합계)</h3>
-        <p class="note" id="crwvFinNote">코어위브가 1년 동안 영업으로 버는 돈(영업이익)과 빚에 내는 이자를 비교합니다. 날짜 뒤에 E가 붙은 분기는 증권가 예상(Bloomberg)입니다.
-          점선(영업이익−이자비용)이 0 아래면 영업으로 번 돈으로 이자도 다 못 낸다는 뜻이고, 0 위로 올라오면 이자를 감당하기 시작한다는 뜻입니다.
-          그래프의 영업이익은 Bloomberg 집계 기준이라 회사 발표(회계 기준)와 조금 다릅니다. 아래 차트는 앞으로 받기로 계약된 금액(수주잔고)입니다.
+      <div class="card"><h3>CoreWeave 조정 영업이익 vs 이자비용 ($B, 최근 4분기 합계)</h3>
+        <p class="note" id="crwvFinNote">코어위브가 1년 동안 영업으로 버는 돈(조정 영업이익)과 빚에 내는 이자를 비교합니다. 날짜 뒤에 E가 붙은 분기는 증권가 예상(Bloomberg)입니다.
+          점선(조정 영업이익−이자비용)이 0 아래면 영업으로 번 돈으로 이자도 다 못 낸다는 뜻이고, 0 위로 올라오면 이자를 감당하기 시작한다는 뜻입니다.
+          조정 영업이익은 회사가 발표하는 수치로, 주식으로 주는 보상비 등을 뺀 것이라 회계 기준 영업이익보다 큽니다. 아래 차트는 앞으로 받기로 계약된 금액(수주잔고)입니다.
           내년 영업이익 예상이 지난 집계보다 10% 넘게 깎이면 경계입니다.</p>
         <div id="ch-crwvfin"></div>
         <p class="subhead" id="crwvbl-head">수주잔고 ($B)</p>
@@ -2349,14 +2349,16 @@ function renderAll(){
   const cfn=DATA.leverage.crwv_fin||{};
   if(cfn.labels&&cfn.labels.length){
     lineChart('ch-crwvfin',[
-      {name:'영업이익',dates:cfn.labels,values:cfn.op},
+      {name:'조정 영업이익',dates:cfn.labels,values:cfn.op},
       {name:'이자비용',dates:cfn.labels,values:cfn.interest},
-      {name:'영업이익−이자비용',dates:cfn.labels,values:cfn.spread,dash:true}],{labels:cfn.labels,unit:'B',h:190});
+      {name:'조정 영업이익−이자비용',dates:cfn.labels,values:cfn.spread,dash:true}],{labels:cfn.labels,unit:'B',h:190});
     lineChart('ch-crwvbl',[{name:'수주잔고',dates:cfn.labels,values:cfn.backlog}],{labels:cfn.labels,unit:'B',h:160});
     const lt=cfn.latest||{}, nt=document.getElementById('crwvFinNote');
     if(lt.quarter&&nt){
-      nt.textContent=`최근 분기(${lt.quarter}, 회사 발표): 매출 $${fmt(lt.revenue,2)}B · 영업이익 $${fmt(lt.op,2)}B · `+
-        `순이자비용 $${fmt(lt.interest,2)}B(영업이익의 ${fmt(lt.interest/lt.op,1)}배) · 수주잔고 $${fmt(lt.backlog)}B(1년 전보다 +${fmt(lt.backlog_yoy_pct,0)}%). `+
+      const aop=lt.adj_op!=null?lt.adj_op:lt.op;
+      nt.textContent=`최근 분기(${lt.quarter}, 회사 발표): 매출 $${fmt(lt.revenue,2)}B · 조정 영업이익 $${fmt(aop,2)}B`+
+        (lt.adj_op!=null?`(회계 기준 $${fmt(lt.op,2)}B)`:'')+` · `+
+        `순이자비용 $${fmt(lt.interest,2)}B(조정 영업이익의 ${fmt(lt.interest/aop,1)}배) · 수주잔고 $${fmt(lt.backlog)}B(1년 전보다 +${fmt(lt.backlog_yoy_pct,0)}%). `+
         `예상치는 Bloomberg ${cfn.vintage||''} 집계 — `+nt.textContent.trim().replace(/\s+/g,' ');
     }
   } else {
