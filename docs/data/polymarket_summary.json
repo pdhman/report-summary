@@ -1,39 +1,39 @@
 {
- "date": "2026-12-04 22:56",
+ "date": "2026-12-05 08:22",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession ↑ / Inflation ↓ / Risk →",
+ "arrows": "Easing → / Recession → / Inflation → / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
   "title": "Fed Decision in December?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.9675,
-   "d24": 0.017
+   "prob": 0.9645,
+   "d24": 0.0255
   },
-  "mean": 24.75,
-  "mean_d24": -0.713,
+  "mean": 24.863,
+  "mean_d24": -0.977,
   "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
  },
  "recession": {
-  "prob": 0.0175,
-  "d24": -0.009,
+  "prob": 0.024,
+  "d24": 0.0045,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "December 12 · Government shutdown by December 12?",
-  "pmss": 62.1,
+  "q": "<$4.00T · Will Nvidia’s market capitalization be less than $4.00T at the end of 2026?",
+  "pmss": 67.0,
   "band": "Interest",
-  "d24": -0.06,
-  "prob": 0.14
+  "d24": 0.158,
+  "prob": 0.8795
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 62.1
+  "top_pmss": 67.0
  },
  "alerts": 0,
- "n_markets": 497,
+ "n_markets": 494,
  "source": "direct"
 }
