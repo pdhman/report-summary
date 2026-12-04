@@ -1,39 +1,39 @@
 {
- "date": "2026-12-04 10:16",
+ "date": "2026-12-04 22:56",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation → / Risk →",
+ "arrows": "Easing → / Recession ↑ / Inflation ↓ / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
   "title": "Fed Decision in December?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.9465,
-   "d24": -0.008
+   "prob": 0.9675,
+   "d24": 0.017
   },
-  "mean": 25.811,
-  "mean_d24": 0.274,
+  "mean": 24.75,
+  "mean_d24": -0.713,
   "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
  },
  "recession": {
-  "prob": 0.0185,
-  "d24": -0.004,
+  "prob": 0.0175,
+  "d24": -0.009,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "December 25 · Israel x Iran ceasefire continues through December 25?",
-  "pmss": 58.8,
+  "q": "December 12 · Government shutdown by December 12?",
+  "pmss": 62.1,
   "band": "Interest",
-  "d24": 0.025,
-  "prob": 0.83
+  "d24": -0.06,
+  "prob": 0.14
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 58.8
+  "top_pmss": 62.1
  },
  "alerts": 0,
- "n_markets": 491,
+ "n_markets": 497,
  "source": "direct"
 }
