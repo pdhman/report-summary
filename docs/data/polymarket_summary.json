@@ -1,5 +1,5 @@
 {
- "date": "2026-12-04 10:09",
+ "date": "2026-12-04 10:16",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,10 +9,10 @@
   "title": "Fed Decision in December?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.946,
-   "d24": -0.0085
+   "prob": 0.9465,
+   "d24": -0.008
   },
-  "mean": 25.812,
+  "mean": 25.811,
   "mean_d24": 0.274,
   "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
  },
@@ -34,6 +34,6 @@
   "top_pmss": 58.8
  },
  "alerts": 0,
- "n_markets": 490,
+ "n_markets": 491,
  "source": "direct"
 }
