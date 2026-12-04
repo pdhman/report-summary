@@ -1,42 +1,33 @@
 {
- "date": "2026-12-03",
+ "date": "2026-12-04",
  "high_52w_ratio": 0.65,
  "items": [
   {
    "name": "가온전선",
    "ticker": "000500",
-   "close": 278000.0,
-   "change_ratio": 5.1,
-   "rs_score": 98.2,
-   "vol_ratio": 95.4,
-   "from_high": -22.7
+   "close": 252000.0,
+   "change_ratio": -9.68,
+   "rs_score": 98.5,
+   "vol_ratio": 73.3,
+   "from_high": -29.9
   },
   {
-   "name": "안랩",
-   "ticker": "053800",
-   "close": 173000.0,
-   "change_ratio": 1.65,
-   "rs_score": 87.4,
-   "vol_ratio": 68.2,
-   "from_high": -12.0
-  },
-  {
-   "name": "지니언스",
-   "ticker": "263860",
-   "close": 49300.0,
-   "change_ratio": 4.78,
-   "rs_score": 84.7,
-   "vol_ratio": 96.7,
-   "from_high": -4.5
+   "name": "코스맥스",
+   "ticker": "192820",
+   "close": 330500.0,
+   "change_ratio": -0.9,
+   "rs_score": 73.9,
+   "vol_ratio": 92.7,
+   "from_high": -5.0
   },
   {
    "name": "대한항공",
    "ticker": "003490",
-   "close": 31100.0,
-   "change_ratio": 1.14,
-   "rs_score": 60.4,
-   "vol_ratio": 78.3,
-   "from_high": -5.6
+   "close": 30650.0,
+   "change_ratio": -1.45,
+   "rs_score": 61.2,
+   "vol_ratio": 89.8,
+   "from_high": -7.0
   }
  ]
 }
