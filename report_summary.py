@@ -570,6 +570,23 @@ def save_to_drive(final_df):
 
 
 # ----------------------------------------------------------------------------
+def _is_trading_day(today):
+    """오늘자 코스피 일봉이 있으면 True, 없으면 False, 조회 실패면 None.
+    실행 시각(09:23 KST)엔 장이 열려 있어 거래일이면 당일 봉이 이미 있다.
+    네이버 차트 API 는 12자리 날짜(…0000/…2359)를 써야 한다(10자리는 2026-10-22부터 빈 배열)."""
+    try:
+        import requests
+        d = today.strftime("%Y%m%d")
+        url = (f"https://api.stock.naver.com/chart/domestic/index/KOSPI/day"
+               f"?startDateTime={d}0000&endDateTime={d}2359")
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+        r.raise_for_status()
+        return len(r.json() or []) > 0
+    except Exception as e:
+        print(f"⚠️ 거래일 확인 실패: {e}")
+        return None
+
+
 def main():
     # 주말(토·일 KST)은 휴장일이므로 크롤링·저장을 모두 건너뛴다
     kst = pytz.timezone("Asia/Seoul")
@@ -584,10 +601,17 @@ def main():
         raise RuntimeError("크롤링 결과가 비어있습니다.")
     print(f"수집 완료: {len(final_df)} 행")
 
-    # 휴장일 가드 1: 정상 거래일은 리포트가 수십 건 — 10행 미만이면 공휴일로 판단
+    # 휴장일 가드 1: 리포트가 10행 미만이면 공휴일 '후보'. 실제 휴장 여부는 오늘자 코스피 일봉으로 확인한다.
+    # 2026-12-03: 정상 거래일인데 리포트가 9건뿐이라 휴장일로 오판, 저장을 건너뛰어 카드가 하루 멈췄다.
     if len(final_df) < 10:
-        print(f"⏭️ 수집 {len(final_df)}행뿐 — 휴장일(공휴일)로 판단, 저장 건너뜀")
-        return
+        trading = _is_trading_day(today)
+        if trading is True:
+            print(f"ℹ️ 수집 {len(final_df)}행뿐이지만 오늘자 코스피 시세가 있어 거래일 — 그대로 저장")
+        elif trading is None and len(final_df) >= 3:
+            print(f"ℹ️ 수집 {len(final_df)}행, 거래일 확인 실패 — 3행 이상이라 저장")
+        else:
+            print(f"⏭️ 수집 {len(final_df)}행뿐 — 휴장일(공휴일)로 판단, 저장 건너뜀")
+            return
 
     print_top5(final_df)
     save_to_drive(final_df)

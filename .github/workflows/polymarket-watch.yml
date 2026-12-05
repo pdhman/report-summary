@@ -6,8 +6,11 @@ name: Polymarket Macro Watch
 
 on:
   schedule:
-    # 4시간마다 (UTC 23분 — 정각은 러너 지연이 잦음). KST 08:23 / 12:23 / 16:23 / 20:23 / 00:23 / 04:23
-    - cron: "23 */4 * * *"
+    # 매시 23분에 깨우고, 아래 '신선도 확인'에서 마지막 갱신이 3시간 30분 이내면 바로 끝낸다.
+    # 2026-12-05: 4시간 간격(*/4)만 두었더니 GitHub 가 예약 실행을 자주 빠뜨려
+    # (12/4 10:16 → 22:56, 12.7시간 공백) 카드가 한 주에 5번 멈췄다. 매시 시도하면 몇 번 빠져도
+    # 다음 시각이 메워 실제 간격은 약 4시간으로 유지된다.
+    - cron: "23 * * * *"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -30,12 +33,41 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 예약 실행만 해당: 마지막 갱신(docs/data/polymarket_summary.json 의 date, KST)이
+      # 3시간 30분 이내면 이후 단계를 모두 건너뛴다. 수동 실행·push 는 항상 진행.
+      - name: Freshness check
+        id: fresh
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timedelta, timezone
+          kst = timezone(timedelta(hours=9))
+          run = "true"
+          if os.environ.get("EVENT") == "schedule":
+              try:
+                  d = json.load(open("docs/data/polymarket_summary.json", encoding="utf-8"))["date"]
+                  last = datetime.strptime(d, "%Y-%m-%d %H:%M").replace(tzinfo=kst)
+                  age = datetime.now(kst) - last
+                  print(f"last update {d} KST, age {age}")
+                  if age < timedelta(hours=3, minutes=30):
+                      run = "false"
+              except Exception as e:
+                  print(f"freshness check failed ({e}) - running anyway")
+          print(f"run={run}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"run={run}\n")
+          PY
+
       - name: Setup Python
+        if: steps.fresh.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install dependencies
+        if: steps.fresh.outputs.run == 'true'
         # markdown·openpyxl 은 홈 카드(X 모니터링·오늘의 주도주) 생성에 필요하다.
         # 2026-09-22: 없어서 카드 3개가 빠진 홈이 게시됐다(make_summary 가 직전 카드를
         # 유지하도록 고쳤지만, 여기서도 갖춰 최신 값으로 다시 만들게 한다).
@@ -43,6 +75,7 @@ jobs:
         run: pip install -r "polymarket watch/requirements.txt" markdown==3.10.2 openpyxl
 
       - name: Run watch (수집 → PMSS → docs/polymarket.html + data JSON)
+        if: steps.fresh.outputs.run == 'true'
         env:
           PYTHONUTF8: "1"
           PMW_TG_TOKEN: ${{ secrets.PMW_TG_TOKEN }}
@@ -51,12 +84,14 @@ jobs:
 
       # 홈 카드 갱신 — 실패해도 대시보드 커밋은 진행 (다음 daily-insights 가 다시 만든다)
       - name: Rebuild home (card)
+        if: steps.fresh.outputs.run == 'true'
         continue-on-error: true
         env:
           PYTHONUTF8: "1"
         run: python -c "import make_summary; make_summary.build()"
 
       - name: Commit dashboard
+        if: steps.fresh.outputs.run == 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -66,9 +101,12 @@ jobs:
             echo "변경 없음 — 커밋 건너뜀"
           else
             git commit -m "polymarket: $(TZ=Asia/Seoul date +'%Y-%m-%d %H:%M') 매크로 워치 갱신 [skip ci]"
-            for i in 1 2 3; do
-              git push && break
+            pushed=0
+            for i in 1 2 3 4 5; do
+              if git push; then pushed=1; break; fi
               git pull --rebase -X theirs origin main || true
-              sleep 5
+              sleep $((i * 10))
             done
+            # 다섯 번 다 실패하면 실패로 끝내 Actions 화면·자가 점검에서 보이게 한다
+            [ "$pushed" = 1 ] || { echo "push 5회 실패"; exit 1; }
           fi
