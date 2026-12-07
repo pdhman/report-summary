@@ -1,5 +1,5 @@
 {
- "date": "2026-12-07 06:57",
+ "date": "2026-12-07 12:35",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,31 +9,31 @@
   "title": "Fed Decision in December?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.9695,
-   "d24": 0.004
+   "prob": 0.9725,
+   "d24": 0.006
   },
-  "mean": 24.563,
-  "mean_d24": -0.061,
+  "mean": 24.738,
+  "mean_d24": -0.049,
   "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
  },
  "recession": {
-  "prob": 0.025,
-  "d24": -0.0005,
+  "prob": 0.0215,
+  "d24": -0.002,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "March 31 · US announces end of Iranian blockade by March 31, 2027?",
-  "pmss": 62.6,
+  "q": "December 31, 2026 · Russia military action against an EU country by December 31, 2026?",
+  "pmss": 68.0,
   "band": "Interest",
-  "d24": -0.035,
-  "prob": 0.355
+  "d24": -0.361,
+  "prob": 0.0785
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 62.6
+  "top_pmss": 68.0
  },
- "alerts": 1,
- "n_markets": 505,
+ "alerts": 3,
+ "n_markets": 471,
  "source": "direct"
 }
