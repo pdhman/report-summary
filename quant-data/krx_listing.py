@@ -188,6 +188,38 @@ def stock_listing(date: dt.date | str | None = None) -> pd.DataFrame:
     return df
 
 
+def kind_listing_desc() -> pd.DataFrame:
+    """KIND 상장법인목록을 직접 받아 FDR 'KRX-DESC' 스키마로 돌려준다(업종 = KSIC 중분류).
+
+    2026-12-08: fdr.StockListing('KRX-DESC') 가 예외 없이 Industry 를 전부 NaN 으로 돌려줬다
+    (2,877종목 중 0). 같은 원천(KIND)을 직접 받으면 정상. 신규 상장 코드에 영문이 섞이기
+    시작(0231Y0 등)한 게 FDR 파싱을 깨뜨린 것으로 보인다 → 코드는 문자열 그대로 읽는다.
+    """
+    import io
+    import requests
+    r = requests.get("https://kind.krx.co.kr/corpgeneral/corpList.do",
+                     params={"method": "download", "searchType": "13"},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+    r.raise_for_status()
+    t = r.content.decode("euc-kr", errors="replace")
+    d = pd.read_html(io.StringIO(t), converters={"종목코드": str})[0]
+    d["종목코드"] = d["종목코드"].astype(str).str.strip().str.zfill(6)
+    mk = {"유가": "KOSPI", "코스닥": "KOSDAQ", "코넥스": "KONEX"}
+    out = pd.DataFrame({
+        "Code": d["종목코드"], "Name": d["회사명"],
+        "Market": d["시장구분"].map(mk).fillna(d["시장구분"]),
+        "Sector": None, "Industry": d["업종"],
+    })
+    out.attrs["source"] = "kind"
+    return out
+
+
+def _industry_ok(df, min_ratio: float = 0.5) -> bool:
+    """업종이 절반 이상 채워져 있어야 쓸 만한 목록으로 본다(전부 NaN 이던 사고 방지)."""
+    return (df is not None and not df.empty and "Industry" in df.columns
+            and df["Industry"].notna().mean() >= min_ratio)
+
+
 def stock_listing_desc() -> pd.DataFrame:
     u = pd.read_csv(UNI_CSV, dtype={"코드": str}, usecols=["코드", "회사명", "시장", "섹터", "업종"])
     u["코드"] = u["코드"].str.zfill(6)
@@ -215,16 +247,26 @@ def install():
             except Exception as e:
                 log.warning("네이버/KRX 종목 목록 실패(%s) → fdr 원본 시도", str(e)[:60])
                 return orig(market, *a, **k)
-        try:
-            df = orig(market, *a, **k)
-            if df is not None and not df.empty:
-                return df
-            raise RuntimeError("빈 응답")
-        except Exception as e:
-            if m == "KRX-DESC":
-                log.warning("fdr.StockListing(KRX-DESC) 실패(%s) → 퀀트데이터 섹터·업종 폴백", str(e)[:60])
-                return stock_listing_desc()
-            raise
+        # 업종 목록: KIND 직접 → fdr 원본 → 퀀트데이터 csv. 단계마다 업종이 실제로 채워졌는지 확인한다
+        # (2026-12-08 fdr 가 예외 없이 업종 전부 NaN → 종목탐색 엑셀 이력 367행이 전부 Unknown 으로 덮였다).
+        if m == "KRX-DESC":
+            for name, fn in (("KIND", kind_listing_desc), ("fdr", lambda: orig(market, *a, **k)),
+                             ("퀀트데이터", stock_listing_desc)):
+                try:
+                    df = fn()
+                    if _industry_ok(df):
+                        if name != "KIND":
+                            log.warning("KRX-DESC: KIND 실패 → %s 사용", name)
+                        return df
+                    log.warning("KRX-DESC: %s 업종이 비어 있음(채움 %.0f%%) → 다음 원천",
+                                name, 100 * (df["Industry"].notna().mean() if df is not None and len(df) else 0))
+                except Exception as e:
+                    log.warning("KRX-DESC: %s 실패(%s) → 다음 원천", name, str(e)[:60])
+            raise RuntimeError("KRX-DESC: 업종을 주는 원천이 하나도 없음")
+        df = orig(market, *a, **k)
+        if df is not None and not df.empty:
+            return df
+        raise RuntimeError("빈 응답")
 
     fdr.StockListing = patched
     fdr._krx_listing_installed = True
