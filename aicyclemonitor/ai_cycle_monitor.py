@@ -474,35 +474,74 @@ def fetch_orcl_rpo():
     return cache
 
 
+OR_METHOD = 2  # 가격 계산 방식 버전 — 2: 변형(standard·batch·tee·free) 구분 (2026-12-08 주부터)
+OR_SNAPSHOT_DIR = os.path.join(BASE_DIR, "openrouter_weekly")  # 주간 모델별 기록 (원인 추적용)
+
+
 def _or_price_map(models):
-    """OpenRouter models → {slug: (prompt $/token, completion $/token)} — id·canonical_slug 둘 다 키"""
-    price = {}
+    """OpenRouter models → {(slug, 변형): (prompt $/token, completion $/token)}
+    같은 모델이라도 변형(standard·batch·tee·free …)마다 가격이 달라 변형까지 키에 넣는다.
+    (v1 은 slug 하나에 마지막 변형 가격이 덮어써져 딥시크 V4.1 Flash 1017 이 TEE 가격(약 15배),
+    Opus·Gemini 등 비싼 모델은 batch 가격(절반), 무료판은 유료 가격으로 잡혔다 — 2026-12-09 수정)
+    slug 는 canonical_slug 우선, 변형 접미를 뗀 id 는 보조 키."""
+    price, alias = {}, {}
     for m in models:
+        base_id, _, var = (m.get("id") or "").partition(":")
+        var = var or "standard"
         p = m.get("pricing") or {}
         try:
             pi, po = float(p.get("prompt") or 0), float(p.get("completion") or 0)
         except (TypeError, ValueError):
             continue
-        if pi <= 0 and po <= 0:
+        if pi < 0 or po < 0:  # 가변 가격(자동 라우터 등)
             continue
-        for key in (m.get("id"), m.get("canonical_slug")):
-            if key:
-                price[key] = (pi, po)
+        if pi <= 0 and po <= 0 and var != "free":
+            continue
+        if m.get("canonical_slug"):
+            price[(m["canonical_slug"], var)] = (pi, po)
+        if base_id:
+            alias.setdefault((base_id, var), (pi, po))
+    for k, v in alias.items():
+        price.setdefault(k, v)
     return price
 
 
-def _or_lookup(price, slug):
-    """permaslug(끝에 -YYYYMMDD 버전 접미) → 정가: 정확 일치 → 접미 제거 → 접두 일치"""
+def _or_lookup(price, slug, variant="standard"):
+    """permaslug(끝에 -YYYYMMDD 버전 접미)+변형 → 정가: 정확 일치 → 날짜 접미 제거 → 접두 일치.
+    batch·tee 등 변형 가격이 없으면 standard 가격, 무료판은 0원."""
     import re
-    if slug in price:
-        return price[slug]
+    var = variant or "standard"
     base = re.sub(r"-\d{8}$", "", slug)
-    if base in price:
-        return price[base]
-    for k in price:
-        if k.startswith(base):
-            return price[k]
-    return None
+    for v in ((var,) if var in ("standard", "free") else (var, "standard")):
+        if (slug, v) in price:
+            return price[(slug, v)]
+        if (base, v) in price:
+            return price[(base, v)]
+        for (k, kv), pv in price.items():
+            if kv == v and k.startswith(base):
+                return pv
+    return (0.0, 0.0) if var == "free" else None
+
+
+def _or_save_snapshot(wk, rows, price):
+    """주간 모델별 토큰·요청·적용 단가를 CSV 로 저장 — P·Q 급변 시 어느 모델 때문인지 바로 확인"""
+    os.makedirs(OR_SNAPSHOT_DIR, exist_ok=True)
+    out = []
+    for r in rows:
+        pt = float(r.get("total_prompt_tokens") or 0)
+        ct = float(r.get("total_completion_tokens") or 0)
+        if pt + ct <= 0:
+            continue
+        pr = _or_lookup(price, r.get("model_permaslug") or "", r.get("variant"))
+        out.append([r.get("model_permaslug") or "", r.get("variant") or "standard", round(pt), round(ct),
+                    int(float(r.get("count") or 0)),
+                    "" if pr is None else round(pr[0] * 1e6, 4), "" if pr is None else round(pr[1] * 1e6, 4)])
+    out.sort(key=lambda x: -(x[2] + x[3]))
+    with open(os.path.join(OR_SNAPSHOT_DIR, f"{wk}.csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["model", "variant", "prompt_tokens", "completion_tokens", "requests",
+                    "price_in_per_1m", "price_out_per_1m"])
+        w.writerows(out)
 
 
 def _or_week_stats(rows, price):
@@ -513,7 +552,7 @@ def _or_week_stats(rows, price):
         pt = float(r.get("total_prompt_tokens") or 0)
         ct = float(r.get("total_completion_tokens") or 0)
         tot += pt + ct
-        pr = _or_lookup(price, r.get("model_permaslug") or "")
+        pr = _or_lookup(price, r.get("model_permaslug") or "", r.get("variant"))
         if pr:
             mapped += pt + ct
             spend += pt * pr[0] + ct * pr[1]
@@ -528,8 +567,8 @@ def read_token_pxq():
     if os.path.exists(TOKEN_PXQ_CSV):
         with open(TOKEN_PXQ_CSV, encoding="utf-8") as f:
             for row in csv.reader(f):
-                if len(row) >= 5:
-                    hist[row[0]] = [float(x) for x in row[1:5]]
+                if len(row) >= 5:  # 6번째 열 = 가격 계산 방식 버전(없으면 1)
+                    hist[row[0]] = [float(x) for x in row[1:5]] + [int(row[5]) if len(row) > 5 and row[5] else 1]
     return hist
 
 
@@ -546,11 +585,15 @@ def fetch_token_pxq():
                             timeout=30, headers=OR_HEADERS).json()["data"]
         price_map = _or_price_map(models)
         wk, tot, spend, p1m, cov = _or_week_stats(rows, price_map)
-        hist[wk] = [tot, spend, p1m, cov]
+        hist[wk] = [tot, spend, p1m, cov, OR_METHOD]
         with open(TOKEN_PXQ_CSV, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             for d, v in sorted(hist.items()):
-                w.writerow([d, round(v[0]), round(v[1], 2), round(v[2], 4), round(v[3], 3)])
+                w.writerow([d, round(v[0]), round(v[1], 2), round(v[2], 4), round(v[3], 3), int(v[4])])
+        try:
+            _or_save_snapshot(wk, rows, price_map)
+        except Exception as e:
+            log(f"OpenRouter 모델별 기록 저장 실패: {e}")
         log(f"토큰 P×Q(OpenRouter {wk}): {tot/1e12:.1f}T 토큰/주 · 단가 ${p1m:.3f}/1M · "
             f"지출 ${spend/1e6:.1f}M/주 (가격 매핑 {cov*100:.0f}%)")
         # Compute/Task 프록시 — 같은 응답에서 산출, GPU 가동률은 500.farm 에서 보조 수집
@@ -562,7 +605,7 @@ def fetch_token_pxq():
                 util = {}
             ct_hist = read_compute_task()
             ct_hist[wk] = [ct["requests"], ct["tok_per_req"], ct["frontier_price"],
-                           ct["tier_gap"], ct["cn_share"], util.get("H100 SXM"), util.get("B200")]
+                           ct["tier_gap"], ct["cn_share"], util.get("H100 SXM"), util.get("B200"), OR_METHOD]
             _write_compute_task(ct_hist)
             u_txt = " · ".join(f"{k} {v*100:.0f}%" for k, v in util.items()) or "—"
             log(f"Compute/Task({wk}): 요청 {ct['requests']/1e9:.1f}B/주 · 요청당 {ct['tok_per_req']:,.0f}토큰 · "
@@ -591,7 +634,7 @@ def _or_compute_task_stats(rows, price):
         slug = r.get("model_permaslug") or ""
         if re.match(CN_MODEL_RE, slug):
             cn += t
-        pr = _or_lookup(price, slug)
+        pr = _or_lookup(price, slug, r.get("variant"))
         if pr and t > 0:
             per_model.append((t, pt * pr[0] + ct * pr[1]))
     if tot < 1e12 or reqs <= 0 or len(per_model) < 20:
@@ -625,14 +668,16 @@ def _gpu_util_500farm():
 
 
 def read_compute_task():
-    """CSV → {date: [requests, tok_per_req, frontier_price, tier_gap, cn_share, util_h100, util_b200]}"""
+    """CSV → {date: [requests, tok_per_req, frontier_price, tier_gap, cn_share, util_h100, util_b200, 방식]}
+    방식 = 가격 계산 방식 버전(9번째 열, 없으면 1) — frontier_price·tier_gap 만 영향"""
     hist = {}
     if os.path.exists(COMPUTE_TASK_CSV):
         with open(COMPUTE_TASK_CSV, encoding="utf-8") as f:
             for row in csv.reader(f):
                 if len(row) >= 6:
                     vals = [float(x) if x not in ("", None) else None for x in row[1:8]]
-                    hist[row[0]] = vals + [None] * (7 - len(vals))
+                    meth = int(row[8]) if len(row) > 8 and row[8] else 1
+                    hist[row[0]] = vals + [None] * (7 - len(vals)) + [meth]
     return hist
 
 
@@ -640,8 +685,9 @@ def _write_compute_task(hist):
     with open(COMPUTE_TASK_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         for d, v in sorted(hist.items()):
-            vals = list(v) + [None] * (7 - len(v))
-            w.writerow([d] + ["" if x is None else round(x, 4) for x in vals])
+            vals = list(v[:7]) + [None] * (7 - len(v[:7]))
+            meth = int(v[7]) if len(v) > 7 and v[7] else 1
+            w.writerow([d] + ["" if x is None else round(x, 4) for x in vals] + [meth])
 
 
 def revenue_yoy_series(cache, tickers=HYPERSCALER):
@@ -820,7 +866,11 @@ def collect_live():
     token_pxq = {"labels": [d for d, _ in tok],
                  "tokens_t": [round(v[0] / 1e12, 2) for _, v in tok],
                  "price": [round(v[2], 3) for _, v in tok],
-                 "spend_m": [round(v[1] / 1e6, 1) for _, v in tok]}
+                 "spend_m": [round(v[1] / 1e6, 1) for _, v in tok],
+                 "method": [int(v[4]) for _, v in tok]}
+    # 가격 계산 방식이 바뀐 첫 주 — 이전 P·지출과 섞어 비교하지 않는다
+    token_pxq["break"] = next((d for (d, v), (_, pv) in zip(tok[1:], tok[:-1])
+                               if int(v[4]) != int(pv[4])), None)
 
     # ── 수요: Compute/Task 프록시 (fetch_token_pxq 가 같은 응답에서 산출해 CSV 누적) ──
     ctk = sorted(read_compute_task().items())
@@ -832,7 +882,10 @@ def collect_live():
                     "requests_b": _ct_col(0, 1e-9, 2), "tok_per_req": _ct_col(1, 1, 0),
                     "frontier_price": _ct_col(2, 1, 3), "tier_gap": _ct_col(3, 1, 2),
                     "cn_share": _ct_col(4, 100, 1),
-                    "gpu_util_h100": _ct_col(5, 100, 1), "gpu_util_b200": _ct_col(6, 100, 1)}
+                    "gpu_util_h100": _ct_col(5, 100, 1), "gpu_util_b200": _ct_col(6, 100, 1),
+                    "method": [int(v[7]) for _, v in ctk]}
+    compute_task["break"] = next((d for (d, v), (_, pv) in zip(ctk[1:], ctk[:-1])
+                                  if int(v[7]) != int(pv[7])), None)
 
     # ── 레버리지: CoreWeave 분기 capex (GPU 담보부채로 조달하는 buildout) ──
     crwv_cx = sorted(fetch_crwv_capex().items())
@@ -899,16 +952,19 @@ def collect_live():
     metrics["capex_consensus_rev"] = consensus_rev
     metrics["ocf_consensus_rev"] = ocf_rev
     if tok:
-        def _tok_chg(idx, weeks):  # 최근 주 vs weeks주 전(이하 가장 가까운 주)
-            last_d = date.fromisoformat(tok[-1][0])
+        def _tok_chg(idx, weeks, same_method=False):  # 최근 주 vs weeks주 전(이하 가장 가까운 주)
+            # same_method: 가격이 들어간 값(P·지출)은 계산 방식이 같은 주끼리만 비교
+            ser = [(d, v) for d, v in tok if not same_method or v[4] == tok[-1][1][4]]
+            last_d = date.fromisoformat(ser[-1][0])
             cutoff = last_d - timedelta(days=7 * weeks)
-            past = [v[idx] for d, v in tok if date.fromisoformat(d) <= cutoff]
-            if not past and (last_d - date.fromisoformat(tok[0][0])).days >= 56:
-                past = [tok[0][1][idx]]  # 히스토리 13주 미만·8주 이상이면 최초 시점 대비
-            return pct(tok[-1][1][idx], past[-1]) if past else None
-        metrics["pxq_chg_13w"] = _tok_chg(1, 13)
+            past = [v[idx] for d, v in ser if date.fromisoformat(d) <= cutoff]
+            if not past and (last_d - date.fromisoformat(ser[0][0])).days >= 56:
+                past = [ser[0][1][idx]]  # 히스토리 13주 미만·8주 이상이면 최초 시점 대비
+            return pct(ser[-1][1][idx], past[-1]) if past else None
+        metrics["pxq_chg_13w"] = _tok_chg(1, 13, True)
         metrics["q_chg_13w"] = _tok_chg(0, 13)
-        metrics["p_chg_13w"] = _tok_chg(2, 13)
+        metrics["p_chg_13w"] = _tok_chg(2, 13, True)
+        metrics["pxq_rebase_since"] = token_pxq.get("break")
         metrics["token_q_last_t"] = round(tok[-1][1][0] / 1e12, 1)
         metrics["token_p_last"] = round(tok[-1][1][2], 3)
         metrics["token_spend_last_m"] = round(tok[-1][1][1] / 1e6, 1)
@@ -1276,7 +1332,10 @@ def judge(data):
     add("수요", "메모리(MU) 매출 YoY 연속 둔화 — HBM 주문 프록시", v, "개",
         f"{TH['mu_slowdown_q']}분기 이상", v is not None and v >= TH["mu_slowdown_q"])
     v = m.get("pxq_chg_13w")
-    add("수요", "AI 토큰 지출 P×Q 13주 변화 (OpenRouter, 제번스 모니터)", v, "%",
+    nm = "AI 토큰 지출 P×Q 13주 변화 (OpenRouter, 제번스 모니터)"
+    if v is None and m.get("pxq_rebase_since"):
+        nm += f" — {m['pxq_rebase_since'][5:].replace('-', '/')} 가격 계산 방식 변경, 새 기준 쌓는 중"
+    add("수요", nm, v, "%",
         f"{TH['pxq_chg_13w']:.0f}% 이하 (Q 증가 < P 하락)", v is not None and v <= TH["pxq_chg_13w"])
     v = m.get("ct_requests_chg_13w")
     add("수요", "AI 요청 수 13주 변화 (OpenRouter, 작업 수 프록시)", v, "%",
@@ -1577,7 +1636,8 @@ def build_checklists(data):
     st_capex = None if keep is None else ("met" if keep >= 70 else ("mixed" if keep >= 50 else "no"))
     bull = [
         make("bull", "lab_revenue", "AI 연구소 매출이 폭발적으로 늘어난다 (오픈AI+앤트로픽 연환산 매출 1조 달러)",
-             "두 회사의 발표 매출 · AI 토큰 지출", None, f"AI 토큰 지출 13주 {pct(m.get('pxq_chg_13w'))}"),
+             "두 회사의 발표 매출 · AI 토큰 지출", None, (f"AI 토큰 지출 13주 {pct(m.get('pxq_chg_13w'))}" if m.get("pxq_chg_13w") is not None or
+              not m.get("pxq_rebase_since") else "AI 토큰 지출 13주: 가격 계산 방식 변경으로 새 기준 쌓는 중")),
         make("bull", "agent", "AI 에이전트 작업이 길고 무거워진다", "요청당 토큰 · 요청 수(OpenRouter)", st_agent,
              f"요청당 토큰 13주 {pct(a)} · 요청 수 {pct(b)}"),
         make("bull", "hbm_per_chip", "칩 하나에 들어가는 메모리가 늘어난다", "가속기당 HBM 용량·대역폭"),
@@ -1865,7 +1925,7 @@ TEMPLATE = r"""<!DOCTYPE html>
       <div class="card"><h3>메모리(MU) 매출 YoY (%)</h3>
         <p class="note">마이크론 매출 성장률(1년 전 대비)입니다. 마이크론은 결산이 빅테크·엔비디아보다 한두 달 빨라, AI 메모리(HBM) 주문 변화가 가장 먼저 보이는 곳입니다. 주문이 줄면 매출 성장 둔화로 나타납니다.</p>
         <div id="ch-mu"></div></div>
-      <div class="card"><h3>AI 토큰 P×Q — 제번스 모니터 (OpenRouter, 시작=100)</h3>
+      <div class="card"><h3>AI 토큰 P×Q — 제번스 모니터 (OpenRouter, 기준 주=100)</h3>
         <p class="note" id="pxqNote">AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 AI 사용량(토큰 수, Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. 처음 주를 100으로 맞췄습니다. 가격이 내려가는데 지출이 늘면 '싸지니까 더 많이 쓰는' 국면(제번스 효과)이고, 지출이 줄면 효율 개선이 수요를 앞지르기 시작했다는 뜻입니다.</p>
         <div id="ch-pxq"></div></div>
       <div class="card"><h3>Compute/Task 프록시 (OpenRouter·500.farm, 시작=100)</h3>
@@ -2024,6 +2084,11 @@ function lineChart(elId, series, opts={}){
     const xtick=Math.max(1,Math.round(n/6));
     for(let i=0;i<n;i+=xtick) xLabel(X(i),String(labels[i]).slice(0,7));
   }
+  // 세로 표시선 (opts.vline={label, text}) — 계산 방식 변경 등
+  if(opts.vline){const vi=labels.indexOf(opts.vline.label);
+    if(vi>=0){svg.appendChild(svgEl('line',{x1:X(vi),x2:X(vi),y1:M.t,y2:H-M.b,stroke:INK.muted,'stroke-width':1,'stroke-dasharray':'3 3'}));
+      if(opts.vline.text){const vt=svgEl('text',{x:X(vi)-4,y:M.t+10,'text-anchor':'end','font-size':10.5,fill:INK.muted});
+        vt.textContent=opts.vline.text;svg.appendChild(vt);}}}
   // 시리즈 (끝 레이블: 겹치면 생략 — 범례·툴팁이 대신함 / 넘치면 생략)
   const usedLabelY=[];
   series.forEach((s,si)=>{
@@ -2271,14 +2336,29 @@ function renderAll(){
   if(tk.labels&&tk.labels.length){
     const idx=a=>{const b=a.find(v=>v!=null);return a.map(v=>v==null?null:+(v/b*100).toFixed(1));};
     const L=tk.labels.length-1;
+    const B=tk.break?tk.labels.indexOf(tk.break):-1, bd=B>0?tk.labels[B].slice(5).replace('-','/'):'';
     document.getElementById('pxqNote').textContent=
       `최근 주(${tk.labels[L]}): 사용량 ${fmt(tk.tokens_t[L])}조 토큰 · 평균 가격 100만 토큰당 $${fmt(tk.price[L],3)} · 지출 $${fmt(tk.spend_m[L])}M(백만 달러) — `+
-      `AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 사용량(Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. 처음 주를 100으로 맞췄습니다. `+
+      `AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 사용량(Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. `+
+      (B>0?`${bd} 주부터 가격 계산 방식을 고쳐(같은 모델의 할인판·보안 서버판·무료판 가격을 구분) 그 주를 100으로 맞췄습니다. 점선은 옛 계산이라 참고만 하세요. `:`처음 주를 100으로 맞췄습니다. `)+
       `가격이 내려가는데 지출이 늘면 '싸지니까 더 많이 쓰는' 국면(제번스 효과)이고, 지출이 줄면 효율 개선이 수요를 앞지르기 시작했다는 뜻입니다.`;
+    if(B>0){
+      const ix=(a,b)=>a.map(v=>v==null||!b?null:+(v/b*100).toFixed(1));
+      const pre=a=>a.map((v,i)=>i<B?v:null), post=a=>a.map((v,i)=>i>=B?v:null);
+      const lastPre=a=>{for(let i=B-1;i>=0;i--) if(a[i]!=null) return a[i]; return null;};
+      lineChart('ch-pxq',[
+        {name:'Q 처리량',dates:tk.labels,values:ix(tk.tokens_t,tk.tokens_t[B])},
+        {name:'P 단가',dates:tk.labels,values:ix(post(tk.price),tk.price[B])},
+        {name:'P×Q 지출',dates:tk.labels,values:ix(post(tk.spend_m),tk.spend_m[B])},
+        {name:'P 단가(옛 계산)',dates:tk.labels,values:ix(pre(tk.price),lastPre(tk.price)),dash:true,color:SLOT[1]},
+        {name:'P×Q 지출(옛 계산)',dates:tk.labels,values:ix(pre(tk.spend_m),lastPre(tk.spend_m)),dash:true,color:SLOT[2]}],
+        {labels:tk.labels,unit:'',vline:{label:tk.labels[B],text:'계산 방식 변경'}});
+    } else {
     lineChart('ch-pxq',[
       {name:'Q 처리량',dates:tk.labels,values:idx(tk.tokens_t)},
       {name:'P 단가',dates:tk.labels,values:idx(tk.price)},
       {name:'P×Q 지출',dates:tk.labels,values:idx(tk.spend_m)}],{labels:tk.labels,unit:''});
+    }
   } else {
     document.getElementById('ch-pxq').innerHTML='<div class="empty">OpenRouter 수집 대기</div>';
   }
@@ -2294,8 +2374,14 @@ function renderAll(){
     lineChart('ch-ct',[
       {name:'요청당 토큰',dates:ct.labels,values:idx(ct.tok_per_req)},
       {name:'요청 수',dates:ct.labels,values:idx(ct.requests_b)},
-      {name:'프론티어 단가',dates:ct.labels,values:idx(ct.frontier_price)},
-      {name:'중국계 점유율(%)',dates:ct.labels,values:ct.cn_share}],{labels:ct.labels,unit:''});
+      ...(()=>{const B=ct.break?ct.labels.indexOf(ct.break):-1;
+        if(B<=0) return [{name:'프론티어 단가',dates:ct.labels,values:idx(ct.frontier_price)}];
+        const f=ct.frontier_price, b0=f.find(v=>v!=null);
+        // 옛 계산 구간은 기존 기준(첫 주=100), 새 계산 구간은 전환 주를 직전 옛 값 위치에서 시작하지 않고 따로 100 기준
+        return [{name:'프론티어 단가(옛 계산)',dates:ct.labels,values:f.map((v,i)=>i<B&&v!=null?+(v/b0*100).toFixed(1):null),dash:true,color:SLOT[2]},
+                {name:'프론티어 단가(새 계산, 전환 주=100)',dates:ct.labels,values:f.map((v,i)=>i>=B&&v!=null&&f[B]?+(v/f[B]*100).toFixed(1):null),color:SLOT[2]}];})(),
+      {name:'중국계 점유율(%)',dates:ct.labels,values:ct.cn_share}],
+      {labels:ct.labels,unit:'',vline:ct.break?{label:ct.break,text:'가격 계산 방식 변경'}:null});
   } else {
     document.getElementById('ch-ct').innerHTML='<div class="empty">OpenRouter 수집 대기</div>';
   }

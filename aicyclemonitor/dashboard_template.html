@@ -228,7 +228,7 @@
       <div class="card"><h3>메모리(MU) 매출 YoY (%)</h3>
         <p class="note">마이크론 매출 성장률(1년 전 대비)입니다. 마이크론은 결산이 빅테크·엔비디아보다 한두 달 빨라, AI 메모리(HBM) 주문 변화가 가장 먼저 보이는 곳입니다. 주문이 줄면 매출 성장 둔화로 나타납니다.</p>
         <div id="ch-mu"></div></div>
-      <div class="card"><h3>AI 토큰 P×Q — 제번스 모니터 (OpenRouter, 시작=100)</h3>
+      <div class="card"><h3>AI 토큰 P×Q — 제번스 모니터 (OpenRouter, 기준 주=100)</h3>
         <p class="note" id="pxqNote">AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 AI 사용량(토큰 수, Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. 처음 주를 100으로 맞췄습니다. 가격이 내려가는데 지출이 늘면 '싸지니까 더 많이 쓰는' 국면(제번스 효과)이고, 지출이 줄면 효율 개선이 수요를 앞지르기 시작했다는 뜻입니다.</p>
         <div id="ch-pxq"></div></div>
       <div class="card"><h3>Compute/Task 프록시 (OpenRouter·500.farm, 시작=100)</h3>
@@ -387,6 +387,11 @@ function lineChart(elId, series, opts={}){
     const xtick=Math.max(1,Math.round(n/6));
     for(let i=0;i<n;i+=xtick) xLabel(X(i),String(labels[i]).slice(0,7));
   }
+  // 세로 표시선 (opts.vline={label, text}) — 계산 방식 변경 등
+  if(opts.vline){const vi=labels.indexOf(opts.vline.label);
+    if(vi>=0){svg.appendChild(svgEl('line',{x1:X(vi),x2:X(vi),y1:M.t,y2:H-M.b,stroke:INK.muted,'stroke-width':1,'stroke-dasharray':'3 3'}));
+      if(opts.vline.text){const vt=svgEl('text',{x:X(vi)-4,y:M.t+10,'text-anchor':'end','font-size':10.5,fill:INK.muted});
+        vt.textContent=opts.vline.text;svg.appendChild(vt);}}}
   // 시리즈 (끝 레이블: 겹치면 생략 — 범례·툴팁이 대신함 / 넘치면 생략)
   const usedLabelY=[];
   series.forEach((s,si)=>{
@@ -634,14 +639,29 @@ function renderAll(){
   if(tk.labels&&tk.labels.length){
     const idx=a=>{const b=a.find(v=>v!=null);return a.map(v=>v==null?null:+(v/b*100).toFixed(1));};
     const L=tk.labels.length-1;
+    const B=tk.break?tk.labels.indexOf(tk.break):-1, bd=B>0?tk.labels[B].slice(5).replace('-','/'):'';
     document.getElementById('pxqNote').textContent=
       `최근 주(${tk.labels[L]}): 사용량 ${fmt(tk.tokens_t[L])}조 토큰 · 평균 가격 100만 토큰당 $${fmt(tk.price[L],3)} · 지출 $${fmt(tk.spend_m[L])}M(백만 달러) — `+
-      `AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 사용량(Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. 처음 주를 100으로 맞췄습니다. `+
+      `AI 서비스 중개 사이트(OpenRouter)에서 1주일 동안 쓰인 사용량(Q)과 평균 가격(P), 둘을 곱한 지출(P×Q)입니다. `+
+      (B>0?`${bd} 주부터 가격 계산 방식을 고쳐(같은 모델의 할인판·보안 서버판·무료판 가격을 구분) 그 주를 100으로 맞췄습니다. 점선은 옛 계산이라 참고만 하세요. `:`처음 주를 100으로 맞췄습니다. `)+
       `가격이 내려가는데 지출이 늘면 '싸지니까 더 많이 쓰는' 국면(제번스 효과)이고, 지출이 줄면 효율 개선이 수요를 앞지르기 시작했다는 뜻입니다.`;
+    if(B>0){
+      const ix=(a,b)=>a.map(v=>v==null||!b?null:+(v/b*100).toFixed(1));
+      const pre=a=>a.map((v,i)=>i<B?v:null), post=a=>a.map((v,i)=>i>=B?v:null);
+      const lastPre=a=>{for(let i=B-1;i>=0;i--) if(a[i]!=null) return a[i]; return null;};
+      lineChart('ch-pxq',[
+        {name:'Q 처리량',dates:tk.labels,values:ix(tk.tokens_t,tk.tokens_t[B])},
+        {name:'P 단가',dates:tk.labels,values:ix(post(tk.price),tk.price[B])},
+        {name:'P×Q 지출',dates:tk.labels,values:ix(post(tk.spend_m),tk.spend_m[B])},
+        {name:'P 단가(옛 계산)',dates:tk.labels,values:ix(pre(tk.price),lastPre(tk.price)),dash:true,color:SLOT[1]},
+        {name:'P×Q 지출(옛 계산)',dates:tk.labels,values:ix(pre(tk.spend_m),lastPre(tk.spend_m)),dash:true,color:SLOT[2]}],
+        {labels:tk.labels,unit:'',vline:{label:tk.labels[B],text:'계산 방식 변경'}});
+    } else {
     lineChart('ch-pxq',[
       {name:'Q 처리량',dates:tk.labels,values:idx(tk.tokens_t)},
       {name:'P 단가',dates:tk.labels,values:idx(tk.price)},
       {name:'P×Q 지출',dates:tk.labels,values:idx(tk.spend_m)}],{labels:tk.labels,unit:''});
+    }
   } else {
     document.getElementById('ch-pxq').innerHTML='<div class="empty">OpenRouter 수집 대기</div>';
   }
@@ -657,8 +677,14 @@ function renderAll(){
     lineChart('ch-ct',[
       {name:'요청당 토큰',dates:ct.labels,values:idx(ct.tok_per_req)},
       {name:'요청 수',dates:ct.labels,values:idx(ct.requests_b)},
-      {name:'프론티어 단가',dates:ct.labels,values:idx(ct.frontier_price)},
-      {name:'중국계 점유율(%)',dates:ct.labels,values:ct.cn_share}],{labels:ct.labels,unit:''});
+      ...(()=>{const B=ct.break?ct.labels.indexOf(ct.break):-1;
+        if(B<=0) return [{name:'프론티어 단가',dates:ct.labels,values:idx(ct.frontier_price)}];
+        const f=ct.frontier_price, b0=f.find(v=>v!=null);
+        // 옛 계산 구간은 기존 기준(첫 주=100), 새 계산 구간은 전환 주를 직전 옛 값 위치에서 시작하지 않고 따로 100 기준
+        return [{name:'프론티어 단가(옛 계산)',dates:ct.labels,values:f.map((v,i)=>i<B&&v!=null?+(v/b0*100).toFixed(1):null),dash:true,color:SLOT[2]},
+                {name:'프론티어 단가(새 계산, 전환 주=100)',dates:ct.labels,values:f.map((v,i)=>i>=B&&v!=null&&f[B]?+(v/f[B]*100).toFixed(1):null),color:SLOT[2]}];})(),
+      {name:'중국계 점유율(%)',dates:ct.labels,values:ct.cn_share}],
+      {labels:ct.labels,unit:'',vline:ct.break?{label:ct.break,text:'가격 계산 방식 변경'}:null});
   } else {
     document.getElementById('ch-ct').innerHTML='<div class="empty">OpenRouter 수집 대기</div>';
   }
