@@ -1,51 +1,60 @@
 {
- "date": "2026-12-08",
+ "date": "2026-12-09",
  "high_52w_ratio": 0.65,
  "items": [
   {
    "name": "엑스게이트",
    "ticker": "356680",
-   "close": 32600.0,
-   "change_ratio": -4.12,
-   "rs_score": 98.0,
-   "vol_ratio": 38.6,
-   "from_high": -8.3
+   "close": 28450.0,
+   "change_ratio": -12.73,
+   "rs_score": 96.7,
+   "vol_ratio": 28.4,
+   "from_high": -20.0
   },
   {
    "name": "지니언스",
    "ticker": "263860",
-   "close": 66000.0,
-   "change_ratio": -6.65,
-   "rs_score": 95.9,
-   "vol_ratio": 94.7,
-   "from_high": -6.6
+   "close": 66900.0,
+   "change_ratio": -0.89,
+   "rs_score": 95.6,
+   "vol_ratio": 86.5,
+   "from_high": -7.0
   },
   {
    "name": "안랩",
    "ticker": "053800",
-   "close": 199000.0,
-   "change_ratio": 3.27,
-   "rs_score": 94.9,
-   "vol_ratio": 71.6,
-   "from_high": -2.0
+   "close": 193300.0,
+   "change_ratio": -2.86,
+   "rs_score": 94.5,
+   "vol_ratio": 46.1,
+   "from_high": -7.3
   },
   {
    "name": "삼성E&A",
    "ticker": "028050",
-   "close": 68700.0,
-   "change_ratio": 1.48,
-   "rs_score": 90.8,
-   "vol_ratio": 73.9,
-   "from_high": -2.3
+   "close": 67600.0,
+   "change_ratio": -1.31,
+   "rs_score": 91.2,
+   "vol_ratio": 61.8,
+   "from_high": -3.8
+  },
+  {
+   "name": "한진칼",
+   "ticker": "180640",
+   "close": 205500.0,
+   "change_ratio": 4.9,
+   "rs_score": 81.3,
+   "vol_ratio": 77.2,
+   "from_high": -29.4
   },
   {
    "name": "대한항공",
    "ticker": "003490",
-   "close": 31400.0,
-   "change_ratio": -2.48,
-   "rs_score": 63.3,
-   "vol_ratio": 92.8,
-   "from_high": -4.7
+   "close": 31000.0,
+   "change_ratio": -1.12,
+   "rs_score": 61.5,
+   "vol_ratio": 62.7,
+   "from_high": -5.9
   }
  ]
 }
