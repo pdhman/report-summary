@@ -209,6 +209,32 @@ def fetch_etf_list() -> pd.DataFrame:
     return df
 
 
+def etf_from_krx(end=None):
+    """KRX ETF 일별매매정보로 ETF 목록과 일봉을 한꺼번에 만든다(2026-12-10~).
+
+    네이버 front-api ETF 목록이 2026-11 부터 400 으로 막혀 ETF 칸이 몇 주째 옛 값이었다.
+    KRX 는 하루 한 번 호출로 전 ETF 의 종가·시가총액·거래대금을 주므로 목록과 이력을 같이 만든다.
+    """
+    import krx_daily as KD
+    end = end or KD.latest_day()
+    if end is None:
+        raise RuntimeError("KRX 최근 거래일을 찾지 못함")
+    h = KD.history(("etf",), end, ETF_LOOKBACK_DAYS)
+    h, _ = KD.adjust_by_base(h)                 # ETF 분할·병합
+    last = h[h["date"] == h["date"].max()]
+    try:
+        tab_map = {k: int(v) for k, v in json.load(open(_TAB_SNAPSHOT, encoding="utf-8")).items()}
+    except Exception:
+        tab_map = {}
+    uni = pd.DataFrame({
+        "코드": last["code"].values, "이름": last["name"].astype(str).str.strip().values,
+        "시가총액(억)": (last["mktcap"] / 1e8).values, "거래대금(억)": (last["value"] / 1e8).values,
+    })
+    uni["유형"] = [ETF_TABS.get(tab_map.get(c) or _guess_tab(n), "기타/혼합") for c, n in zip(uni["코드"], uni["이름"])]
+    _log(f"ETF 목록·일봉: KRX {len(uni)}종목 · {h['date'].nunique()}거래일 (기준 {end})")
+    return uni, h[["date", "code", "close"]]
+
+
 def update_etf_cache(codes: list[str]) -> pd.DataFrame:
     """ETF 일봉 종가 캐시 — 전 구간 재수신(소급조정 대응), 실패 종목만 캐시 유지."""
     import collect                      # 같은 폴더: 일봉 수신 유틸 재사용
@@ -259,8 +285,12 @@ def build_etf_section() -> tuple[list, list]:
     """
     import collect
 
-    uni = fetch_etf_list()
-    ohlcv = update_etf_cache(uni["코드"].tolist())
+    try:
+        uni, ohlcv = etf_from_krx()
+    except Exception as ex:                     # KRX 장애 시 예전 네이버 경로(2026-11 부터 400 으로 막힘)
+        _log(f"경고: KRX ETF 조회 실패 — 네이버 경로 시도: {ex}")
+        uni = fetch_etf_list()
+        ohlcv = update_etf_cache(uni["코드"].tolist())
     if ohlcv is None or ohlcv.empty:
         raise RuntimeError("ETF 일봉 데이터 없음")
 
