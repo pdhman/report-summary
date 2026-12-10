@@ -92,6 +92,9 @@ def load_quant_csv(path: str | None = None) -> tuple[pd.DataFrame, str]:
     m = re.search(r"_(\d{8})", os.path.basename(path))
     asof = (f"{m.group(1)[:4]}-{m.group(1)[4:6]}-{m.group(1)[6:]}" if m
             else dt.date.fromtimestamp(os.path.getmtime(path)).isoformat())
+    if "RS_1주" not in df.columns and "1주수익률(%)" in df.columns:
+        r = pd.to_numeric(df["1주수익률(%)"], errors="coerce")
+        df["RS_1주"] = (r.rank(pct=True) * 100).round(1)
     _log(f"퀀트데이터 로드: {len(df)}종목 (기준 {asof}, {os.path.basename(path)})")
     return df, asof
 
@@ -127,6 +130,7 @@ def group_stats(sub: pd.DataFrame) -> dict | None:
         return None
     return {
         "rs": _r(sub["RS"].mean()),
+        "r1w": _r(sub["RS_1주"].mean()) if "RS_1주" in sub else None,
         "r1": _r(sub["RS_1개월"].mean()), "r3": _r(sub["RS_3개월"].mean()),
         "r6": _r(sub["RS_6개월"].mean()), "r12": _r(sub["RS_1년"].mean()),
         "n": int(len(sub)),
@@ -286,7 +290,7 @@ def build_etf_section() -> tuple[list, list]:
             _r(row["RS_6개월"]), _r(row["RS_1년"]),
             _r(row["52주고점대비(%)"]), _r(row["MA200대비(%)"]),
             cat_idx.get(row["유형"], -1), -1, [],
-            int(row["레버"]),
+            int(row["레버"]), _r(row.get("RS_1주")),
         ])
 
     with open(ETF_LIST_JSON, "w", encoding="utf-8") as f:
@@ -362,6 +366,7 @@ def build(csv_path: str | None = None) -> str:
             sec_idx.get(row["섹터"], -1),
             ind_idx.get(row["업종"], -1),
             themes_of.get(code, []),
+            0, _r(row.get("RS_1주")),
         ])
 
     # ETF 섹션 — 실패해도 주식 데이터 생성은 계속한다 (주간 자동화 보호).

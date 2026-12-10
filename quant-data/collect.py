@@ -243,7 +243,7 @@ def momentum_factors(ohlcv: pd.DataFrame) -> pd.DataFrame:
         out[f"{name}수익률(%)"] = ((last / base - 1) * 100).round(2)
 
     # RS: 기간수익률의 시장 내 백분위 (0~100, 퀀트킹과 같은 방식)
-    for name in ("1개월", "3개월", "6개월", "1년"):
+    for name in ("1주", "1개월", "3개월", "6개월", "1년"):
         col = f"{name}수익률(%)"
         if col in out and out[col].notna().any():
             out[f"RS_{name}"] = (out[col].rank(pct=True) * 100).round(1)

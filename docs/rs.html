@@ -217,7 +217,7 @@
     <div class="tblwrap"><table id="tblStk"></table></div>
     <div class="pager" id="pager"></div>
   </div>
-  <div class="attrib">종합 RS = 기간별 상대강도(시장 백분위)의 가중평균 — 1M 20% · 3M 40% · 6M 20% · 12M 20% · 업종/테마 분류: 네이버금융 ·
+  <div class="attrib">종합 RS = 기간별 상대강도(시장 백분위)의 가중평균 — 1M 20% · 3M 40% · 6M 20% · 12M 20%(1W 는 참고용, 종합에 미반영) · 업종/테마 분류: 네이버금융 ·
     고점대비 = 52주 고점 기준 · 신호: 📏 MA200 ±5% · ⚠️ MA200 +60% 이상 ·
     ETF RS는 ETF 풀(레버리지·인버스 포함) 내 백분위 · ETF 유형: 네이버 분류</div>
 
@@ -226,7 +226,7 @@ const D = window.RS_DATA || { asof: "-", sectors: [], industries: [], themes: []
 document.getElementById("asof").textContent = D.asof;
 
 // 종목 배열 인덱스 (ETF 배열도 같은 구조, SEC 자리에 유형 인덱스 + LEV 플래그 추가)
-const CODE=0, NAME=1, MKT=2, CAP=3, AMT=4, RS=5, R1=6, R3=7, R6=8, R12=9, HI=10, MA=11, SEC=12, IND=13, THM=14, LEV=15;
+const CODE=0, NAME=1, MKT=2, CAP=3, AMT=4, RS=5, R1=6, R3=7, R6=8, R12=9, HI=10, MA=11, SEC=12, IND=13, THM=14, LEV=15, W1=16;  // W1 = 1주 RS(배열 끝에 덧붙임)
 
 // 현재 모드의 데이터 묶음 — 주식/ETF 가 같은 렌더 코드를 공유한다
 function cur() {
@@ -274,7 +274,7 @@ function grpNum(v, best) {
 }
 
 // ---------------- 그룹 랭킹 테이블 ----------------
-const GCOLS = [["name","이름"],["rs","평균 RS"],["r1","1M"],["r3","3M"],["r6","6M"],["r12","12M"],["n","종목수"],["p90","RS90+ 비중"]];
+const GCOLS = [["name","이름"],["rs","평균 RS"],["r1w","1W"],["r1","1M"],["r3","3M"],["r6","6M"],["r12","12M"],["n","종목수"],["p90","RS90+ 비중"]];
 
 function renderGroups() {
   const c = cur();
@@ -302,7 +302,7 @@ function renderGroups() {
     for (const g of rows.slice(lo, hiEnd)) {
       h += `<tr class="grow${g._i === sel ? " sel" : ""}" onclick="pickGroup('${kind}',${g._i})">`
         + `<td class="l gname">${g.name}</td>`
-        + `<td>${grpNum(g.rs)}</td><td>${grpNum(g.r1)}</td><td>${grpNum(g.r3)}</td>`
+        + `<td>${grpNum(g.rs)}</td><td>${grpNum(g.r1w)}</td><td>${grpNum(g.r1)}</td><td>${grpNum(g.r3)}</td>`
         + `<td>${grpNum(g.r6)}</td><td>${grpNum(g.r12)}</td>`
         + `<td class="num">${g.n}</td><td class="num">${g.p90 != null ? g.p90.toFixed(1) + "%" : "–"}</td></tr>`;
     }
@@ -339,7 +339,7 @@ function renderSel() {
 // ---------------- 종목 테이블 ----------------
 const SCOLS = [
   ["#", null], ["티커", CODE], ["종목명", NAME], ["시총", CAP],
-  ["RS", RS], ["1M RS", R1], ["3M RS", R3], ["6M RS", R6], ["12M RS", R12],
+  ["RS", RS], ["1W RS", W1], ["1M RS", R1], ["3M RS", R3], ["6M RS", R6], ["12M RS", R12],
   ["고점대비", HI], ["신호", null],
 ];
 
@@ -406,7 +406,7 @@ function renderStocks() {
       + `<td class="l name"><a href="chart.html?symbol=${sym}" title="차트 보기">${s[NAME]}</a>`
       + `<span class="sub">${sub}</span></td>`
       + `<td class="num">${fmtCap(s[CAP])}</td>`
-      + `<td>${rsBadge(s[RS])}</td><td>${rsBadge(s[R1])}</td><td>${rsBadge(s[R3])}</td>`
+      + `<td>${rsBadge(s[RS])}</td><td>${rsBadge(s[W1])}</td><td>${rsBadge(s[R1])}</td><td>${rsBadge(s[R3])}</td>`
       + `<td>${rsBadge(s[R6])}</td><td>${rsBadge(s[R12])}</td>`
       + `<td>${hiCell(s[HI])}</td>`
       + `<td class="sig">${sig || '<span style="color:var(--muted)">–</span>'}</td></tr>`;
