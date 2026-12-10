@@ -33,6 +33,7 @@ python -X utf8 site-health/site_check.py --json --log first
 | `close` 마감시황 없음(저녁) | — | 조치 없음, 보고만(Claude 예약 작업 `market-close-brief` 담당) |
 | `page` 페이지 이상 | 해당 페이지 담당 작업 확인 | 담당 예약 작업 재실행 1회. 담당이 없으면 보고만 |
 | `data` 페이지 기준일 오래됨 / 데이터 파일 이상 (종목탐색 › SEPA·VCP = `SEPA_1705_게시`, 평일 17:05·재시도 18:10) | 담당 작업의 오늘 LastRunTime·결과 코드, `logs/sepa_*.log` 최신 파일 | ① 오늘 안 돌았거나 로그가 `SKIP:`(다른 작업 대기 시간 초과)·push 실패 → `Start-ScheduledTask -TaskName SEPA_1705_게시` **1회**(1~2분, 같은 기준일은 스스로 건너뛰므로 중복 무해) ② 로그에 `[중단] … 일봉 수집이 끝나지 않은` → `차트데이터_1620_수집` 이 끝났는지 확인(실행 중이면 기다림, 실패했으면 그 작업부터 `task` 행대로) 후 SEPA 작업 재실행 1회 ③ 로그에 Traceback(코드 오류) → 재실행 말고 원인만 보고. 17:05 전이면 문제 아님(1절) |
+| `card` RS 스크리너 기준일 오래됨 (`RS일일_1930_갱신`, 평일 19:30 + 화~토 08:30 예비, 2026-12-10~) | 담당 작업 LastRunTime·결과 코드, `logs/rsdaily_*.log` 최신 파일. KRX 는 당일 시세를 저녁~다음 날 아침에 올리므로 **기준일이 직전 거래일이면 정상** | 3거래일 넘게 밀렸으면 `Start-ScheduledTask -TaskName RS일일_1930_갱신` **1회**(1분 안쪽, 같은 날짜는 스스로 건너뜀). 로그에 `KRX 최근 거래일 시세가 아직 없습니다` 면 KRX 미게시라 조치 없음 |
 | `task` 예약 작업 실패 | 그 작업의 `logs/` 최신 로그 끝 40줄 | 네트워크·push 거절·타임아웃 같은 **일시적 원인이면 재실행 1회**. 코드 오류(Traceback 등)면 재실행 말고 원인만 보고 |
 | `git` 푸시 안 된 커밋 | `git log origin/main..HEAD --oneline` | 전부 자동화 커밋이면 `git pull --rebase --autostash origin main` 후 `git push origin main` |
 | `git` 리베이스 멈춤 · main 아님 | — | **조치 없음, 보고만**(사람 작업 중일 수 있음) |

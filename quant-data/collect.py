@@ -98,6 +98,7 @@ def _num(s):
 def build_universe() -> pd.DataFrame:
     """코스피·코스닥 전종목 스냅샷 (시세·시총·거래대금·업종)."""
     krx = fdr.StockListing("KRX")
+    snap_date = krx.attrs.get("date")
     # 코스닥 우량 종목은 Market 이 'KOSDAQ GLOBAL' 로 따로 표기된다(에코프로비엠·
     # 리노공업·CJ ENM 등 50여 종목). 예전엔 'KOSDAQ' 만 받아 이들이 통째로 빠졌다.
     uni = krx[krx["Market"].isin(["KOSPI", "KOSDAQ", "KOSDAQ GLOBAL"])].copy()
@@ -121,6 +122,7 @@ def build_universe() -> pd.DataFrame:
         log.warning("업종(KRX-DESC) 조회 실패 — 업종 공란으로 진행: %s", ex)
         uni["Sector"] = None
 
+    uni.attrs["date"] = snap_date            # 네이버/KRX 목록 스냅샷 기준일(없으면 None)
     log.info("유니버스: %d종목 (KOSPI %d / KOSDAQ %d)", len(uni),
              (uni["Market"] == "KOSPI").sum(), (uni["Market"] == "KOSDAQ").sum())
     return uni
@@ -197,6 +199,52 @@ def update_price_cache(codes: list[str]) -> pd.DataFrame:
     log.info("일봉 캐시 저장: %d종목 / %s행 (수신실패 %d)",
              merged["code"].nunique(), f"{len(merged):,}", fail)
     return merged
+
+
+PRICE_STATUS = os.path.join(OUT_DIR, "price_status.json")
+
+
+def krx_price_history(uni: pd.DataFrame) -> tuple[pd.DataFrame, str | None]:
+    """KRX 일괄 시세로 일봉 이력을 만든다(2026-12-10~, 네이버 종목별 수신 대체).
+
+    네이버 일봉은 2026-09 부터 NXT 통합 시세라 KRX 정규장 종가와 하루의 약 70% 가 달랐고,
+    하루 +33% 같은 가짜 갭이 액면분할 보정을 오작동시켰다. KRX 는 하루 두 번 호출로 전 종목을 주고
+    기업행사는 기준가로 정확히 보정한다(krx_daily.adjust_by_base).
+
+    금요일 16:40 실행 시점엔 KRX 가 그날 시세를 아직 안 올린다 → 그날만 목록 스냅샷 종가로 '잠정' 행을
+    붙이고 output/price_status.json 에 표시한다. 그날 저녁/다음 날 아침 rs_daily.py 가 KRX 확정치로
+    주간 CSV 의 가격 칸을 다시 쓴다(finalize_weekly).
+    반환: (일봉 [date, code, close], 잠정일 'YYYY-MM-DD' 또는 None)
+    """
+    import krx_api
+    import krx_daily as KD
+    end = KD.latest_day()
+    if end is None:
+        raise RuntimeError("KRX 최근 거래일 시세 없음")
+    h = KD.history(("stock", "ksq"), end, LOOKBACK_DAYS)
+    h, n_ev = KD.adjust_by_base(h)
+    oh = h[["date", "code", "close"]].copy()
+    prov = None
+    snap = uni.attrs.get("date")
+    snap = krx_api.pd_date(str(snap)) if snap else None
+    if snap and snap > end:
+        add = pd.DataFrame({"date": pd.Timestamp(snap), "code": uni["Code"].values,
+                            "close": pd.to_numeric(uni["Close"], errors="coerce").values}).dropna()
+        oh = pd.concat([oh, add[add["close"] > 0]], ignore_index=True)
+        prov = snap.isoformat()
+    oh = oh.sort_values(["code", "date"]).reset_index(drop=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+    oh.to_parquet(OHLCV_PATH, index=False)
+    log.info("KRX 일봉: %d종목 · %d거래일 (확정 %s%s) · 기준가 보정 %d건", oh["code"].nunique(),
+             oh["date"].nunique(), end, f", {prov} 은 목록 스냅샷 잠정" if prov else "", n_ev)
+    return oh, prov
+
+
+def write_price_status(asof: str | None, prov: str | None, source: str):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(PRICE_STATUS, "w", encoding="utf-8") as f:
+        json.dump({"asof": asof, "provisional": prov, "source": source,
+                   "written": dt.datetime.now().isoformat(timespec="seconds")}, f, ensure_ascii=False)
 
 
 # ------------------------------------------------------------------ 모멘텀 팩터
@@ -537,7 +585,7 @@ FINAL_COLS = [
     "코드", "회사명", "시장", "섹터", "업종", "주가", "1일수익률(%)",
     "시가총액(억)", "거래대금(억)",
     "1주수익률(%)", "1개월수익률(%)", "3개월수익률(%)", "6개월수익률(%)", "1년수익률(%)",
-    "RS_1개월", "RS_3개월", "RS_6개월", "RS_1년",
+    "RS_1주", "RS_1개월", "RS_3개월", "RS_6개월", "RS_1년",
     "52주고점대비(%)", "52주저점대비(%)", "MA200대비(%)", "변동성60일(%)",
     "결산기", "매출액(억)", "영업이익(억)", "당기순이익(억)", "지배주주순이익(억)",
     "영업이익률(%)", "순이익률(%)", "ROE(%)", "부채비율(%)",
@@ -599,8 +647,14 @@ def main():
     if args.no_prices and os.path.exists(OHLCV_PATH):
         ohlcv = pd.read_parquet(OHLCV_PATH)
         ohlcv["date"] = pd.to_datetime(ohlcv["date"])
+        prov, src = None, "cache"
     else:
-        ohlcv = update_price_cache(codes)
+        try:
+            ohlcv, prov = krx_price_history(uni)
+            src = "krx"
+        except Exception as ex:                       # KRX 장애 → 예전 네이버 종목별 수신(약 14분)
+            log.warning("KRX 일봉 실패 → 네이버 종목별 수신: %s", str(ex)[:120])
+            ohlcv, prov, src = update_price_cache(codes), None, "naver"
     mom = momentum_factors(ohlcv)
     base = base.merge(mom, on="코드", how="left")
 
@@ -621,6 +675,7 @@ def main():
     stamp = dt.datetime.now().strftime("%Y%m%d")
     out_path = _write_csv(base, os.path.join(OUT_DIR, f"퀀트데이터_{stamp}.csv"))
     _write_csv(base, os.path.join(OUT_DIR, "퀀트데이터_latest.csv"))
+    write_price_status(str(pd.Timestamp(ohlcv["date"].max()).date()), prov, src)
 
     log.info("완료: %d종목 × %d컬럼 → %s (%.1f분, 로그 %s)",
              len(base), len(base.columns), out_path, (time.time() - t0) / 60,
