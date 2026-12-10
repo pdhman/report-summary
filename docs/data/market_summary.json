@@ -1,12 +1,12 @@
 {
  "date": "2026-12-09",
- "overall": 23.6,
+ "overall": 26.0,
  "trend": 72.8,
  "spec": 22.6,
  "conc": 59.6,
- "vol": 71.7,
- "lev": 8.2,
- "fg": 42.7,
+ "vol": 70.6,
+ "lev": 16.8,
+ "fg": 43.1,
  "mom": 14.6,
  "signals": {
   "active": [],
@@ -95,10 +95,10 @@
  "nl": 87,
  "adv": 1274,
  "dec": 1251,
- "vkospi": null,
- "putcall": null,
- "trdval": 12.07,
+ "vkospi": 49.76,
+ "putcall": 0.83,
+ "trdval": 12.69,
  "trdval_date": "2026-12-09",
- "trdval_prov": true,
- "trdval_vs20": -29.6
+ "trdval_prov": false,
+ "trdval_vs20": -26.1
 }
