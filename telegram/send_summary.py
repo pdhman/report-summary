@@ -139,23 +139,25 @@ def section_flows(lines):
 
 def section_rs(lines, top=5, min_n=5):
     # min_n 은 rs.html 의 기본값(state.minN)과 맞춘다.
-    # 정렬은 홈 카드('테마 1M')와 동일하게 1개월 RS 기준 — 종합 RS 로 정렬하면
-    # 홈과 순위가 달라져 어느 쪽이 맞는지 헷갈리는 문제가 있었다(2026-09).
+    # 정렬은 홈 카드('테마 1W')와 동일하게 1주 RS 기준(2026-12-10 1M→1W, RS 매일 갱신) — 종합 RS 로
+    # 정렬하면 홈과 순위가 달라져 어느 쪽이 맞는지 헷갈리는 문제가 있었다(2026-09).
     path = BASE / "docs" / "rs_data.js"
     if not path.exists():
         return
     rs = load_js(path)
     themes = [t for t in rs.get("themes", [])
-              if t.get("n", 0) >= min_n and t.get("r1") is not None]
+              if t.get("n", 0) >= min_n and t.get("r1w") is not None]
     if not themes:
         return
-    themes.sort(key=lambda t: t["r1"], reverse=True)
+    themes.sort(key=lambda t: t["r1w"], reverse=True)
     lines.append("")
-    lines.append(f"🔥 <b>1M RS 상위 테마</b> ({rs.get('asof', '')} 기준)")
+    lines.append(f"🔥 <b>1W RS 상위 테마</b> ({rs.get('asof', '')} 기준)")
     for t in themes[:top]:
         # 테마 RS 는 단순 평균이라 소수 종목이 평균을 끌어올릴 수 있어 종목 수를
         # 붙이고, 단기 반등인지 추세인지 가늠하도록 종합 RS 를 함께 표기한다.
-        bits = [f"{t['r1']:.0f}", f"{t['n']}종목"]
+        bits = [f"{t['r1w']:.0f}", f"{t['n']}종목"]
+        if t.get("r1") is not None:
+            bits.append(f"1M {t['r1']:.0f}")
         if t.get("rs") is not None:
             bits.append(f"종합 {t['rs']:.0f}")
         lines.append(f"   {html.escape(t['name'])} {' · '.join(bits)}")

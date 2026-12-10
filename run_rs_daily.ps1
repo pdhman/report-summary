@@ -4,7 +4,7 @@
 #    docs\rs_data.js 를 다시 만든다. 분류(섹터·업종·테마)는 금요일 주간 CSV 를 쓴다.
 #  - 이미 그 거래일로 만들었으면 아무것도 안 한다 → 하루 두 번 돌아도 안전.
 #  - KRX 는 당일 시세를 저녁~다음 날 아침에 올린다. 저녁에 아직 없으면 전 거래일 그대로 → 아침 예비 실행이 채운다.
-#  - 스테이징은 docs/rs_data.js 하나뿐 (add -A 금지).
+#  - 홈 카드(index.html)도 재생성. make_summary 가 leverage.html 등도 다시 쓰므로 docs 아래 추적 파일만 스테이징(git add -u docs, 새 파일·add -A 금지).
 # =====================================================================
 $proj = 'C:\Users\SAMSUNG\Desktop\클로드코드'
 $py   = 'C:\Users\SAMSUNG\AppData\Local\Programs\Python\Python311\python.exe'
@@ -48,6 +48,9 @@ try {
     if ($LASTEXITCODE -ne 0) { Write-Log "ERROR: rs_daily exit $LASTEXITCODE"; exit 1 }
     Set-Location $proj
 
+    # 홈 RS 카드(테마 1W·ETF)도 새 데이터로 — index.html 재생성
+    & $py -u -c "import make_summary; make_summary.build()" 2>&1 | Add-Content -Path $log -Encoding UTF8
+
     # 다른 git 자동화가 돌고 있으면 기다린다(최대 6분)
     for ($i = 0; $i -lt 36; $i++) {
         $busy = $false
@@ -60,15 +63,15 @@ try {
         Start-Sleep -Seconds 10
     }
 
-    git add docs/rs_data.js 2>&1 | Add-Content -Path $log -Encoding UTF8
+    git add -u docs 2>&1 | Add-Content -Path $log -Encoding UTF8
     git diff --staged --quiet
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("rs: {0:yyyy-MM-dd} 매일 RS 갱신 (KRX 일괄 시세)" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
         git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
         if ($LASTEXITCODE -ne 0) {
             if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                git checkout --theirs -- docs/rs_data.js 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add docs/rs_data.js 2>&1 | Add-Content -Path $log -Encoding UTF8
+                git checkout --theirs -- docs 2>&1 | Add-Content -Path $log -Encoding UTF8
+                git add -u docs 2>&1 | Add-Content -Path $log -Encoding UTF8
                 git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
             }
             else { Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'; exit 1 }

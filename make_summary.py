@@ -366,9 +366,9 @@ def card_polymarket():
 
 
 def card_rs():
-    """RS 스크리너: 1개월 RS 상위 테마 2개 + ETF 종합 RS 상위 2개.
+    """RS 스크리너: 1주 RS 상위 테마 2개 + ETF 종합 RS 상위 2개 (테마는 2026-12-10 1M→1W, 매일 갱신).
 
-    rs_build.py(주간)가 만든 rs_data.js 를 읽는다. ETF 는 화면 기본값과
+    rs_build.py·rs_daily.py 가 만든 rs_data.js 를 읽는다. ETF 는 화면 기본값과
     동일하게 레버리지·인버스 제외.
     """
     import json
@@ -379,8 +379,8 @@ def card_rs():
         text = f.read()
     d = json.loads(text[text.index("=") + 1:].strip().rstrip(";"))
     themes = [t for t in d.get("themes", [])
-              if t.get("n", 0) >= 5 and t.get("r1") is not None]
-    themes.sort(key=lambda t: t["r1"], reverse=True)
+              if t.get("n", 0) >= 5 and t.get("r1w") is not None]
+    themes.sort(key=lambda t: t["r1w"], reverse=True)
     etfs = [e for e in d.get("etfs", []) if e[5] is not None and not e[15]]
     return {"date": d.get("asof", ""), "themes": themes[:2], "etfs": etfs[:2]}
 
@@ -696,9 +696,9 @@ def build():
         for i, t in enumerate(c["themes"]):
             # 테마명 괄호 부연은 카드에서 생략 (예: '로봇(산업용/협동로봇 등)' → '로봇')
             name = t["name"].split("(")[0].strip()
-            body += (f'<div class="krow"><span class="k-name">{"테마 1M" if i == 0 else ""}</span>'
+            body += (f'<div class="krow"><span class="k-name">{"테마 1W" if i == 0 else ""}</span>'
                      f'<span class="k-val">{esc(name)} '
-                     f'<span class="k-diff up">{t["r1"]:.1f}</span></span></div>')
+                     f'<span class="k-diff up">{t["r1w"]:.1f}</span></span></div>')
         for i, e_ in enumerate(c["etfs"]):
             body += (f'<div class="krow"><span class="k-name">{"ETF RS" if i == 0 else ""}</span>'
                      f'<span class="k-val">{esc(e_[1])} '
