@@ -1,39 +1,39 @@
 {
- "date": "2026-12-10 01:58",
+ "date": "2026-12-10 15:57",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
-  "title": "Fed Decision in December?",
+  "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.9795,
-   "d24": 0.0025
+   "prob": 0.665,
+   "d24": 0.13
   },
-  "mean": 24.588,
-  "mean_d24": -0.162,
-  "url": "https://polymarket.com/event/fed-decision-in-december-20260729232808632"
+  "mean": 16.469,
+  "mean_d24": 3.233,
+  "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.02,
-  "d24": 0.0005,
+  "prob": 0.0245,
+  "d24": 0.0045,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "50+ bps increase · Will the Fed increase interest rates by 50+ bps after the April 2027 meeting?",
+  "q": "25 bps increase · Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
   "pmss": 65.0,
   "band": "Interest",
-  "d24": 0.036,
-  "prob": 0.0475
+  "d24": 0.13,
+  "prob": 0.665
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
   "top_pmss": 65.0
  },
- "alerts": 1,
- "n_markets": 516,
+ "alerts": 2,
+ "n_markets": 504,
  "source": "direct"
 }
