@@ -102,6 +102,7 @@ TH = {
     "mu_slowdown_q": 2,            # 마이크론 매출 YoY 연속 둔화 분기 이상 → 경계 (HBM 주문 프록시)
     "pxq_chg_13w": 0.0,            # AI 토큰 지출(P×Q) 13주 변화(%) 이 값 이하 → 경계 (제번스 역전)
     "ct_requests_chg_13w": 0.0,    # AI 요청 수 13주 변화(%) 이 값 이하 → 경계 (작업 수 정체)
+    "lab_rev_growth_ann": 50.0,    # 오픈AI+앤트로픽 연환산 매출의 최근 6개월 증가 속도(연율 %) 이 값 이하 → 경계
     "gpu_util_floor": 60.0,        # GPU 가동률 프록시(임대중 비율 %) 이 값 미만 → 경계 (유휴 GPU 증가)
     "neocloud_drawdown": -50.0,    # 네오클라우드 평균 52주 낙폭(%) → 경계
     "crwv_capex_yoy": 0.0,         # CRWV 분기 capex YoY(%) 이 값 이하(감소 전환) → 경계
@@ -572,6 +573,80 @@ def read_token_pxq():
     return hist
 
 
+LAB_NAMES = {"OpenAI": "오픈AI", "Anthropic": "앤트로픽"}
+LAB_TARGET_BIL = 1000.0  # 강세 체크리스트 목표: 두 회사 연환산 매출 1조 달러
+LAB_TARGET_DATE = "2028-12-31"
+
+
+def _lab_value_at(dates, values, when):
+    """연환산 매출 시계열 → when 시점 값(로그 선형 보간). when 이 첫 점보다 이르면 None"""
+    import math
+    t = date.fromisoformat(when)
+    ds = [date.fromisoformat(d) for d in dates]
+    if not ds or t < ds[0]:
+        return None
+    for i in range(len(ds) - 1):
+        if ds[i] <= t <= ds[i + 1]:
+            span = (ds[i + 1] - ds[i]).days or 1
+            w = (t - ds[i]).days / span
+            return math.exp(math.log(values[i]) * (1 - w) + math.log(values[i + 1]) * w)
+    return values[-1]
+
+
+def lab_revenue_view(manual):
+    """AI 연구소(오픈AI·앤트로픽) 연환산 매출 vs 연산 약정 — manual_data.json 의 lab_revenue(확인된 값만 수동 기록).
+    반환: (대시보드 데이터, 지표 dict)
+    - 증가 속도: 회사별 최근 값과 182일 전(보간) 값으로 연율 환산, 합계도 같은 방식
+    - 약정 배수: 연산 약정 총액 ÷ 최근 연환산 매출 = '매출 몇 년 치'"""
+    lr = manual.get("lab_revenue") or {}
+    comps, met = {}, {}
+    last_sum = past_sum = 0.0
+    n_ok = 0
+    parts = []
+    for key, pts in (lr.get("series") or {}).items():
+        pts = sorted((p for p in pts if p.get("runrate_bil")), key=lambda p: p["date"])
+        if not pts:
+            continue
+        dates = [p["date"] for p in pts]
+        vals = [float(p["runrate_bil"]) for p in pts]
+        comps[key] = {"name": LAB_NAMES.get(key, key), "dates": dates, "values": vals,
+                      "sources": [p.get("source", "") for p in pts]}
+        last_d = date.fromisoformat(dates[-1])
+        past = _lab_value_at(dates, vals, (last_d - timedelta(days=182)).isoformat())
+        g = None
+        if past:
+            g = ((vals[-1] / past) ** (365 / 182) - 1) * 100
+            last_sum += vals[-1]
+            past_sum += past
+            n_ok += 1
+        comps[key]["growth_ann"] = None if g is None else round(g, 0)
+        cm = (lr.get("commitments") or {}).get(key) or {}
+        yrs = round(cm["bil"] / vals[-1], 1) if cm.get("bil") else None
+        comps[key]["commit_years"] = yrs
+        parts.append(f"{LAB_NAMES.get(key, key)} ${vals[-1]:,.0f}B({dates[-1][:7]}"
+                     + (f", 6개월 속도 연 {g:+.0f}%" if g is not None else "") + ")"
+                     + (f" · {cm.get('label', '연산 약정')} ${cm['bil']:,.0f}B = 매출 {yrs}년 치" if yrs else ""))
+    total = sum(c["values"][-1] for c in comps.values()) if comps else None
+    g_all = ((last_sum / past_sum) ** (365 / 182) - 1) * 100 if n_ok == len(comps) and past_sum else None
+    need = None  # 2028년 말 1조 달러에 닿으려면 필요한 연 증가율(%)
+    if total:
+        latest = max(c["dates"][-1] for c in comps.values())
+        yrs_left = (date.fromisoformat(LAB_TARGET_DATE) - date.fromisoformat(latest)).days / 365
+        if yrs_left > 0.1:
+            need = ((LAB_TARGET_BIL / total) ** (1 / yrs_left) - 1) * 100
+    met["lab_rev_total_bil"] = round(total, 1) if total else None
+    met["lab_rev_growth_ann"] = None if g_all is None else round(g_all, 1)
+    met["lab_rev_need_ann"] = None if need is None else round(need, 0)
+    note = ""
+    if comps:
+        note = ("최근 연환산 매출: " + " · ".join(parts)
+                + (f" — 두 회사 합계 ${total:,.0f}B, 최근 6개월 속도 연 {g_all:+.0f}%" if g_all is not None else f" — 두 회사 합계 ${total:,.0f}B")
+                + (f" (2028년 말 1조 달러에 닿으려면 연 {need:+.0f}% 필요)" if need is not None else "") + ". ")
+        if lr.get("caveat"):
+            note += lr["caveat"].rstrip() + " "
+    return {"companies": comps, "note": note, "as_of": lr.get("as_of")}, met
+
+
 def fetch_token_pxq():
     """OpenRouter 주간 토큰 처리량(Q)·사용량 가중 단가(P)·지출(P×Q)을 CSV에 누적 — 제번스 모니터.
     P 는 Silicon Data 토큰 지수와 같은 '사용량 가중' 방식(단, 정가·OpenRouter 표본 기준).
@@ -861,6 +936,9 @@ def collect_live():
         if ov[ovd[-1]].get(key) and ov[ovd[-2]].get(key):
             ocf_rev = pct(ov[ovd[-1]][key], ov[ovd[-2]][key])
 
+    # ── 수요: AI 연구소 매출 vs 연산 약정 (수동 — 확인된 발표·보도만) ──
+    lab_rev, lab_met = lab_revenue_view(manual)
+
     # ── 수요: AI 토큰 P×Q — 제번스 모니터 (OpenRouter 주간, 자동) ──
     tok = sorted(fetch_token_pxq().items())
     token_pxq = {"labels": [d for d, _ in tok],
@@ -1004,6 +1082,7 @@ def collect_live():
         metrics["crwv_capex_yoy"] = pct(last_v, prev[0]) if prev else None
         metrics["crwv_capex_last_bil"] = round(last_v / 1e9, 1)
     metrics["crwv_op_consensus_rev"] = crwv_op_rev
+    metrics.update(lab_met)
     if len(rp) >= 2:
         metrics["orcl_rpo_qoq"] = pct(rp[-1][1], rp[-2][1])
         metrics["orcl_rpo_last_bil"] = round(rp[-1][1] / 1e9, 0)
@@ -1035,6 +1114,7 @@ def collect_live():
             "capex_total": capex_total,
             "capex_cf": capex_cf,
             "mu_yoy": mu_yoy,
+            "lab_revenue": lab_rev,
             "token_pxq": token_pxq,
             "compute_task": compute_task,
         },
@@ -1331,6 +1411,9 @@ def judge(data):
     v = m.get("mu_slowdown_q")
     add("수요", "메모리(MU) 매출 YoY 연속 둔화 — HBM 주문 프록시", v, "개",
         f"{TH['mu_slowdown_q']}분기 이상", v is not None and v >= TH["mu_slowdown_q"])
+    v = m.get("lab_rev_growth_ann")
+    add("수요", "AI 연구소 매출 증가 속도 (오픈AI+앤트로픽 연환산, 최근 6개월 연율, 수동)", v, "%",
+        f"{TH['lab_rev_growth_ann']:.0f}% 이하 (최종 수요 둔화)", v is not None and v <= TH["lab_rev_growth_ann"])
     v = m.get("pxq_chg_13w")
     nm = "AI 토큰 지출 P×Q 13주 변화 (OpenRouter, 제번스 모니터)"
     if v is None and m.get("pxq_rebase_since"):
@@ -1489,6 +1572,7 @@ def build_scenario(data):
         ],
         "demand": [
             I("엔비디아 데이터센터 매출(전 분기 대비)", m.get("nvda_dc_qoq_last"), 12, -3, 3, "%", 1, True),
+            I("AI 연구소 매출 증가 속도(연율)", m.get("lab_rev_growth_ann"), 150, 30, 3, "%", 0, True),
             I("마이크론 매출 성장 연속 둔화", m.get("mu_slowdown_q"), 0, 3, 2, "분기"),
             I("AI 토큰 지출 13주 변화", m.get("pxq_chg_13w"), 20, -10, 2, "%", 1, True),
             I("최신 GPU(B200) 임대가 90일 변화", m.get("b200_rent_chg_90d"), 0, -30, 2, "%", 1, True),
@@ -1623,6 +1707,12 @@ def build_checklists(data):
                 "now": txt or "—", "auto": auto}
 
     # ── 강세 ──
+    lt, lg, ln = m.get("lab_rev_total_bil"), m.get("lab_rev_growth_ann"), m.get("lab_rev_need_ann")
+    # 지금 속도(최근 6개월 연율)가 '2028년 말 1조 달러'에 필요한 속도 이상이면 충족, 절반 이상이면 부분
+    st_lab = None if lg is None or ln is None else ("met" if lg >= ln else ("mixed" if lg >= ln / 2 else "no"))
+    lab_txt = (None if lt is None else
+               f"두 회사 연환산 합계 약 ${lt:,.0f}B" + (f", 최근 6개월 속도 연 {lg:+.0f}%" if lg is not None else "")
+               + (f" — 2028년 말 1조 달러에 필요한 속도 연 {ln:+.0f}%" if ln is not None else ""))
     a, b = m.get("ct_tok_per_req_chg_13w"), m.get("ct_requests_chg_13w")
     st_agent = None if a is None or b is None else ("met" if a > 0 and b > 0 else ("mixed" if a > 0 or b > 0 else "no"))
     p3, p4 = pk(2), pk(3)
@@ -1636,8 +1726,7 @@ def build_checklists(data):
     st_capex = None if keep is None else ("met" if keep >= 70 else ("mixed" if keep >= 50 else "no"))
     bull = [
         make("bull", "lab_revenue", "AI 연구소 매출이 폭발적으로 늘어난다 (오픈AI+앤트로픽 연환산 매출 1조 달러)",
-             "두 회사의 발표 매출 · AI 토큰 지출", None, (f"AI 토큰 지출 13주 {pct(m.get('pxq_chg_13w'))}" if m.get("pxq_chg_13w") is not None or
-              not m.get("pxq_rebase_since") else "AI 토큰 지출 13주: 가격 계산 방식 변경으로 새 기준 쌓는 중")),
+             "두 회사의 연환산 매출(발표·보도) — 2028년 말 도달 속도", st_lab, lab_txt),
         make("bull", "agent", "AI 에이전트 작업이 길고 무거워진다", "요청당 토큰 · 요청 수(OpenRouter)", st_agent,
              f"요청당 토큰 13주 {pct(a)} · 요청 수 {pct(b)}"),
         make("bull", "hbm_per_chip", "칩 하나에 들어가는 메모리가 늘어난다", "가속기당 HBM 용량·대역폭"),
@@ -1922,6 +2011,9 @@ TEMPLATE = r"""<!DOCTYPE html>
         <div id="ch-capex"></div>
         <p class="subhead" id="capexcf-note">영업현금흐름 vs capex 컨센서스 ($B)</p>
         <div id="ch-capexcf"></div></div>
+      <div class="card"><h3>AI 연구소 연환산 매출 — 오픈AI·앤트로픽 ($B)</h3>
+        <p class="note" id="labNote">AI에 실제로 돈을 내는 쪽에 가장 가까운 숫자입니다. 기업·개인이 오픈AI·앤트로픽에 낸 돈이 클라우드 → 칩 → 메모리로 흘러가므로, 이 매출이 늘어야 위쪽의 큰 투자가 정당화됩니다. 연환산 매출은 최근 한 달 매출 × 12이고, 회사 발표나 주요 언론 보도로 확인된 값만 넣습니다. 매출보다 연산 약정(클라우드·칩을 몇 년간 쓰기로 한 금액)이 훨씬 빨리 늘면 빚과 공급사 금융으로 버티는 구조라 위험이 커집니다. 클라우드 매출과 일부 겹치므로(연구소가 낸 돈이 클라우드 매출에도 잡힘) 다른 지표와 더해서 보면 안 됩니다.</p>
+        <div id="ch-labrev"></div></div>
       <div class="card"><h3>메모리(MU) 매출 YoY (%)</h3>
         <p class="note">마이크론 매출 성장률(1년 전 대비)입니다. 마이크론은 결산이 빅테크·엔비디아보다 한두 달 빨라, AI 메모리(HBM) 주문 변화가 가장 먼저 보이는 곳입니다. 주문이 줄면 매출 성장 둔화로 나타납니다.</p>
         <div id="ch-mu"></div></div>
@@ -2325,6 +2417,17 @@ function renderAll(){
   } else {
     document.getElementById('ch-nvda').innerHTML=
       '<div class="empty">manual_data.json 의 nvda_dc_revenue_bil 에 분기 매출($B)을 입력하세요</div>';
+  }
+  const lrv=DATA.demand.lab_revenue||{}, lrc=lrv.companies||{};
+  const lrk=Object.keys(lrc).filter(k=>lrc[k].dates&&lrc[k].dates.length);
+  if(lrk.length){
+    const L=[...new Set([].concat(...lrk.map(k=>lrc[k].dates)))].sort();
+    const mk=c=>{const mp={};c.dates.forEach((d,i)=>mp[d]=c.values[i]);return L.map(d=>d in mp?mp[d]:undefined);};
+    const ln=document.getElementById('labNote');
+    if(ln&&lrv.note&&!ln.dataset.base){ln.dataset.base=ln.textContent;ln.textContent=lrv.note+ln.dataset.base;}
+    lineChart('ch-labrev',lrk.map(k=>({name:lrc[k].name,dates:L,values:mk(lrc[k]),dots:true})),{labels:L,unit:'B',time:true,h:200});
+  } else {
+    document.getElementById('ch-labrev').innerHTML='<div class="empty">확인된 매출 자료 입력 대기</div>';
   }
   const mu=DATA.demand.mu_yoy||{};
   if(mu.quarters&&mu.quarters.length){

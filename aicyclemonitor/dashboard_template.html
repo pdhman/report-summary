@@ -225,6 +225,9 @@
         <div id="ch-capex"></div>
         <p class="subhead" id="capexcf-note">영업현금흐름 vs capex 컨센서스 ($B)</p>
         <div id="ch-capexcf"></div></div>
+      <div class="card"><h3>AI 연구소 연환산 매출 — 오픈AI·앤트로픽 ($B)</h3>
+        <p class="note" id="labNote">AI에 실제로 돈을 내는 쪽에 가장 가까운 숫자입니다. 기업·개인이 오픈AI·앤트로픽에 낸 돈이 클라우드 → 칩 → 메모리로 흘러가므로, 이 매출이 늘어야 위쪽의 큰 투자가 정당화됩니다. 연환산 매출은 최근 한 달 매출 × 12이고, 회사 발표나 주요 언론 보도로 확인된 값만 넣습니다. 매출보다 연산 약정(클라우드·칩을 몇 년간 쓰기로 한 금액)이 훨씬 빨리 늘면 빚과 공급사 금융으로 버티는 구조라 위험이 커집니다. 클라우드 매출과 일부 겹치므로(연구소가 낸 돈이 클라우드 매출에도 잡힘) 다른 지표와 더해서 보면 안 됩니다.</p>
+        <div id="ch-labrev"></div></div>
       <div class="card"><h3>메모리(MU) 매출 YoY (%)</h3>
         <p class="note">마이크론 매출 성장률(1년 전 대비)입니다. 마이크론은 결산이 빅테크·엔비디아보다 한두 달 빨라, AI 메모리(HBM) 주문 변화가 가장 먼저 보이는 곳입니다. 주문이 줄면 매출 성장 둔화로 나타납니다.</p>
         <div id="ch-mu"></div></div>
@@ -628,6 +631,17 @@ function renderAll(){
   } else {
     document.getElementById('ch-nvda').innerHTML=
       '<div class="empty">manual_data.json 의 nvda_dc_revenue_bil 에 분기 매출($B)을 입력하세요</div>';
+  }
+  const lrv=DATA.demand.lab_revenue||{}, lrc=lrv.companies||{};
+  const lrk=Object.keys(lrc).filter(k=>lrc[k].dates&&lrc[k].dates.length);
+  if(lrk.length){
+    const L=[...new Set([].concat(...lrk.map(k=>lrc[k].dates)))].sort();
+    const mk=c=>{const mp={};c.dates.forEach((d,i)=>mp[d]=c.values[i]);return L.map(d=>d in mp?mp[d]:undefined);};
+    const ln=document.getElementById('labNote');
+    if(ln&&lrv.note&&!ln.dataset.base){ln.dataset.base=ln.textContent;ln.textContent=lrv.note+ln.dataset.base;}
+    lineChart('ch-labrev',lrk.map(k=>({name:lrc[k].name,dates:L,values:mk(lrc[k]),dots:true})),{labels:L,unit:'B',time:true,h:200});
+  } else {
+    document.getElementById('ch-labrev').innerHTML='<div class="empty">확인된 매출 자료 입력 대기</div>';
   }
   const mu=DATA.demand.mu_yoy||{};
   if(mu.quarters&&mu.quarters.length){

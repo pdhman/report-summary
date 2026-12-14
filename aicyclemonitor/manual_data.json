@@ -326,11 +326,11 @@
   },
   "scenario_checklists": {
     "_설명": "AI 투자 시나리오 탭의 강세·약세 체크리스트 중 사람이 넣는 부분. status = met(충족·확인됨) / mixed(엇갈림·조짐) / no(반대·아직 아님) / unknown(미확인). 자동 판정 항목은 status 를 적어도 무시되고 now(설명)만 쓰인다. 항목 정의·자동 판정 규칙은 ai_cycle_monitor.py build_checklists.",
-    "as_of": "2026-12-13",
+    "as_of": "2026-12-14",
     "bull": {
       "lab_revenue": {
         "status": "unknown",
-        "now": "오픈AI(약 500억 달러)·앤트로픽(약 800억 달러) 합산 연환산 매출 약 1,300억 달러 — 1조 달러까지는 7~8배가 더 필요, 다음 수치가 나오면 속도를 판정"
+        "now": ""
       },
       "hbm_per_chip": {
         "status": "mixed",
@@ -371,5 +371,103 @@
         "now": "서버 업체 대부분의 주문은 아직 그대로(TrendForce 12/4) — Dell AI 서버 수주잔고 +39%(11/24), HPE는 구매 약정을 두 분기 연속 늘림. 다만 GPU·CPU·기판 부족으로 서버를 다 조립하지 못하는 문제가 생김"
       }
     }
+  },
+  "lab_revenue": {
+    "_설명": "오픈AI·앤트로픽 연환산 매출(run-rate, $B)과 2030년까지 연산 지출. 회사 발표·SEC 서류·주요 언론 보도로 확인된 값만. 오픈AI 2026-08 Bloomberg $40B+·09 Axios ~$70B 는 앤트로픽식 총액 환산(gross-up) 논란으로 제외, 앤트로픽 2026-07 Bloomberg $65B(익명)는 제외.",
+    "as_of": "2026-12-14",
+    "series": {
+      "OpenAI": [
+        {
+          "date": "2024-12-31",
+          "runrate_bil": 6,
+          "source": "CFO 블로그(2026-01-18): 2024년 연환산 $6B"
+        },
+        {
+          "date": "2025-06-09",
+          "runrate_bil": 10,
+          "source": "회사 대변인(CNBC): 연환산 $10B"
+        },
+        {
+          "date": "2025-07-30",
+          "runrate_bil": 12,
+          "source": "The Information(Reuters 인용)"
+        },
+        {
+          "date": "2025-12-31",
+          "runrate_bil": 21.4,
+          "source": "The Information(회사는 '$20B+' — CFO 블로그)"
+        },
+        {
+          "date": "2026-02-28",
+          "runrate_bil": 25,
+          "source": "The Information(RTÉ 인용)"
+        },
+        {
+          "date": "2026-09-30",
+          "runrate_bil": 50,
+          "source": "FT: 투자자 안내 — 9월 말 $50B 근접"
+        },
+        {
+          "date": "2026-11-30",
+          "runrate_bil": 50,
+          "source": "WSJ(TechCrunch 인용): 11월 말 약 $50B"
+        }
+      ],
+      "Anthropic": [
+        {
+          "date": "2025-01-15",
+          "runrate_bil": 1,
+          "source": "회사 블로그(시리즈 F): 연초 약 $1B"
+        },
+        {
+          "date": "2025-08-31",
+          "runrate_bil": 5,
+          "source": "회사 블로그(시리즈 F): $5B 이상"
+        },
+        {
+          "date": "2025-10-15",
+          "runrate_bil": 7,
+          "source": "회사(Reuters 공개 발언): $7B 근접"
+        },
+        {
+          "date": "2025-12-31",
+          "runrate_bil": 9,
+          "source": "회사 블로그: 2025년 말 약 $9B"
+        },
+        {
+          "date": "2026-02-12",
+          "runrate_bil": 14,
+          "source": "회사 블로그(시리즈 G)"
+        },
+        {
+          "date": "2026-04-06",
+          "runrate_bil": 30,
+          "source": "회사 블로그: $30B 돌파"
+        },
+        {
+          "date": "2026-05-28",
+          "runrate_bil": 47,
+          "source": "회사 블로그(시리즈 H): $47B 돌파"
+        },
+        {
+          "date": "2026-10-31",
+          "runrate_bil": 81,
+          "source": "SEC 투자설명서(424B4): 10/31 약 $81B"
+        }
+      ]
+    },
+    "commitments": {
+      "OpenAI": {
+        "bil": 856,
+        "label": "2030년까지 연산 지출 계획",
+        "source": "FT(2026-09-18, 7월 회사 자료): 2026~2030 연산·인프라 약 $856B"
+      },
+      "Anthropic": {
+        "bil": 451.6,
+        "label": "2030년까지 연산 지급 약정",
+        "source": "SEC 투자설명서: 총 약정 $900.9B 중 2030년 말 전 $451.6B"
+      }
+    },
+    "caveat": "※ 앤트로픽은 클라우드 마켓플레이스 판매를 총액으로 잡고(2025년 매출의 약 47%) 오픈AI는 자기 몫만 잡아, 같은 기준이면 앤트로픽 숫자가 다소 작아집니다. 오픈AI 연환산은 9월 말~11월 말 약 $50B로 제자리였습니다(연말 목표 $70B 이상, Bloomberg)."
   }
 }
