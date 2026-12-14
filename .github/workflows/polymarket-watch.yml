@@ -104,7 +104,8 @@ jobs:
             pushed=0
             for i in 1 2 3 4 5; do
               if git push; then pushed=1; break; fi
-              git pull --rebase -X theirs origin main || true
+              # 2026-12-14: 커밋 안 된 부산물(홈 카드 재생성 등)이 있으면 pull 이 거부돼 12/11 에 3회 연속 실패 → --autostash
+              git pull --rebase --autostash -X theirs origin main || true
               sleep $((i * 10))
             done
             # 다섯 번 다 실패하면 실패로 끝내 Actions 화면·자가 점검에서 보이게 한다
