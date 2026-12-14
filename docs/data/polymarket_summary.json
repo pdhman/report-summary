@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14 10:26",
+ "date": "2026-12-14 11:34",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation ↓ / Risk →",
@@ -34,6 +34,6 @@
   "top_pmss": 41.9
  },
  "alerts": 0,
- "n_markets": 541,
+ "n_markets": 574,
  "source": "direct"
 }
