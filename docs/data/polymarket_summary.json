@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15 17:43",
+ "date": "2026-12-16 02:05",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -10,30 +10,30 @@
   "top": {
    "label": "25 bps increase",
    "prob": 0.785,
-   "d24": 0.01
+   "d24": -0.02
   },
-  "mean": 19.887,
-  "mean_d24": 0.737,
+  "mean": 19.819,
+  "mean_d24": -0.422,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.011,
-  "d24": -0.0025,
+  "prob": 0.0115,
+  "d24": -0.0015,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "↓ $3.15 · Will US gas hit $3.15 (Low) in December?",
-  "pmss": 50.0,
-  "band": "Watch",
-  "d24": -0.39,
-  "prob": 0.09
+  "q": "December 31, 2026 · AI bubble burst in 2026?",
+  "pmss": 57.0,
+  "band": "Interest",
+  "d24": 0.2715,
+  "prob": 0.8475
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 50.0
+  "top_pmss": 57.0
  },
  "alerts": 0,
- "n_markets": 534,
+ "n_markets": 522,
  "source": "direct"
 }
