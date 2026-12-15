@@ -81,10 +81,10 @@
 <b>② 재시험 실패</b> ①+② 충족 · <b>②+③</b> 추세선은 아직 · <b>① 추세선 돌파</b> 첫 경고(표에만 표시)<br>
 <b>무효 기준</b> 이 가격을 넘으면(상승 전환은 아래로, 하락 전환은 위로) 신호가 틀린 것으로 봅니다<br>
 차트: 실선 = 추세선(○ = 기준점 A·B) · 점선 = 전고/전저점 · 파선 = 직전 반락 저점/반등 고점<br>
-후보군: 시가총액 2,000억 이상 · 20일 평균 거래대금 50억 이상. 그 주에 새로 난 신호 중 주말 종가까지 무효 기준을 건드리지 않은 것만 싣습니다.<br>
+후보군: 시가총액 2,000억 이상 · 20일 평균 거래대금 50억 이상. 평일에는 최근 5거래일, 금요일에는 그 주(월~금)에 새로 난 신호 중 기준일 종가까지 무효 기준을 건드리지 않은 것만 싣습니다.<br>
 <b>시장 국면</b> 지수(KODEX 200) 종가가 120일 이동평균 위인지 아래인지. 2026-12 검증에서 이 신호들은 시장 방향과 같을 때만 통했습니다(120일선 아래에서 상승 전환 신호는 대부분 무효, 위에서 하락 전환 신호는 잘 맞지 않음).
 </p>
-<footer><p class="muted">본 자료는 규칙에 따라 자동 생성된 참고 자료이며 투자 권유가 아닙니다. · 매주 금요일 종가 기준 갱신</p></footer>
+<footer><p class="muted">본 자료는 규칙에 따라 자동 생성된 참고 자료이며 투자 권유가 아닙니다. · 평일 매일 장 마감 후 갱신</p></footer>
 </div>
 <nav class="bottomnav"><a class="nav-cell" href="index.html"><span class="ni">🏠</span><span class="nl">홈</span></a><a class="nav-cell" href="strategy.html"><span class="ni">📝</span><span class="nl">마켓 인사이트</span></a><a class="nav-cell active" href="screener.html"><span class="ni">🔎</span><span class="nl">종목탐색</span></a><a class="nav-cell" href="chart.html"><span class="ni">📈</span><span class="nl">분석</span></a><a class="nav-cell" href="briefs.html"><span class="ni">📰</span><span class="nl">뉴스</span></a></nav><script>
 function _tgCur(){
@@ -153,8 +153,9 @@ function _tgTheme(){
   function pct(v){ return '<span class="' + (v > 0 ? 'up' : v < 0 ? 'down' : '') + '">' + (v > 0 ? '+' : '') + v.toFixed(1) + '%</span>'; }
   function md(s){ var d = new Date(s + 'T00:00:00'); return s.slice(5) + '(' + DOW[d.getDay()] + ')'; }
 
-  document.getElementById('sub').textContent = D.date + '(' + D.dow + ') 종가 기준 · 이번 주 ' + D.n_days +
-    '거래일에 새로 난 스페란데오 1-2-3 · 2B 신호 · 매주 금요일 갱신';
+  var SPAN = D.span || ('이번 주 ' + D.n_days + '거래일'), CHG = D.chg || '주간';
+  document.getElementById('sub').textContent = D.date + '(' + D.dow + ') 종가 기준 · ' + SPAN +
+    '에 새로 난 스페란데오 1-2-3 · 2B 신호 · 평일 매일 장 마감 후 갱신';
   if(D.regime){
     var R = D.regime;
     document.getElementById('regime').innerHTML = '<div class="regime ' + (R.up ? 'up' : 'dn') + '"><b>' +
@@ -170,8 +171,8 @@ function _tgTheme(){
   [['bot', '🟢 상승 전환'], ['top', '🔴 하락 전환']].forEach(function(g){
     var side = g[0], rs = D.rows.filter(function(r){ return r.side === side; });
     html += '<h2>' + g[1] + ' — ' + rs.length + '건</h2>';
-    if(!rs.length){ html += '<p class="muted">이번 주에는 없습니다.</p>'; return; }
-    html += '<div class="tablewrap"><table><tr><th>종목</th><th>신호</th><th>신호일</th><th>종가</th><th>주간</th>' +
+    if(!rs.length){ html += '<p class="muted">이 기간에는 없습니다.</p>'; return; }
+    html += '<div class="tablewrap"><table><tr><th>종목</th><th>신호</th><th>신호일</th><th>종가</th><th>' + CHG + '</th>' +
             '<th>무효 기준</th><th>거리</th><th>거래대금</th></tr>';
     rs.forEach(function(r){
       var nm = r.ch ? '<a href="#' + side + r.code + '">' + esc(r.name) + '</a>' : esc(r.name);
@@ -186,7 +187,7 @@ function _tgTheme(){
       html += '<div class="chartcard" id="' + id + '"><span class="nm">' + esc(r.name) + '</span><span class="code">' +
               r.code + '</span><span class="pill ' + side + '">' + KIND[r.kind] + '</span>' +
               '<div class="d">신호일 ' + md(r.sig) + ' · ' + esc(r.desc) + '</div>' +
-              '<div class="d">종가 ' + fp(r.close) + ' · 주간 ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
+              '<div class="d">종가 ' + fp(r.close) + ' · ' + CHG + ' ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
               '<canvas data-id="' + id + '"></canvas></div>';
     });
   });
