@@ -1,33 +1,42 @@
 {
- "date": "2026-12-14",
+ "date": "2026-12-15",
  "high_52w_ratio": 0.65,
  "items": [
   {
    "name": "지니언스",
    "ticker": "263860",
-   "close": 74200.0,
-   "change_ratio": 8.96,
-   "rs_score": 95.5,
-   "vol_ratio": 60.3,
-   "from_high": -4.5
+   "close": 72800.0,
+   "change_ratio": -1.89,
+   "rs_score": 96.5,
+   "vol_ratio": 38.4,
+   "from_high": -6.3
+  },
+  {
+   "name": "엑스게이트",
+   "ticker": "356680",
+   "close": 29800.0,
+   "change_ratio": -5.7,
+   "rs_score": 95.6,
+   "vol_ratio": 79.1,
+   "from_high": -16.2
   },
   {
    "name": "삼성E&A",
    "ticker": "028050",
-   "close": 64800.0,
-   "change_ratio": -1.22,
+   "close": 65400.0,
+   "change_ratio": 1.4,
    "rs_score": 92.0,
-   "vol_ratio": 95.2,
-   "from_high": -7.8
+   "vol_ratio": 84.9,
+   "from_high": -7.0
   },
   {
    "name": "삼성에스디에스",
    "ticker": "018260",
-   "close": 278000.0,
-   "change_ratio": -0.36,
-   "rs_score": 69.3,
-   "vol_ratio": 56.5,
-   "from_high": -28.4
+   "close": 286500.0,
+   "change_ratio": 4.37,
+   "rs_score": 78.8,
+   "vol_ratio": 85.4,
+   "from_high": -26.3
   }
  ]
 }
