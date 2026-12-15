@@ -1,13 +1,13 @@
 {
  "date": "2026-12-15",
- "btc_price": 45578.0,
- "btc_chg_24h": -3.46,
- "rsi14": 29.17,
- "mvrv": 0.9373,
- "etf_last_date": "2026-12-11",
- "etf_last_flow": -197.2,
- "etf_5d_sum": 571.3,
- "eth_etf_last_date": "2026-12-11",
- "eth_etf_last_flow": -3.0,
- "eth_etf_5d_sum": -21.7
+ "btc_price": 44284.0,
+ "btc_chg_24h": -6.06,
+ "rsi14": 27.5,
+ "mvrv": 0.8989,
+ "etf_last_date": "2026-12-14",
+ "etf_last_flow": -289.0,
+ "etf_5d_sum": 68.3,
+ "eth_etf_last_date": "2026-12-14",
+ "eth_etf_last_flow": -46.5,
+ "eth_etf_5d_sum": -34.6
 }
