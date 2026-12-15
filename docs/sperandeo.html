@@ -42,6 +42,9 @@
   .pill { display:inline-block; padding:1px 9px; border-radius:10px; color:#fff; font-size:12px; margin-left:6px;
     vertical-align:1px; }
   .pill.bot { background:#1b7f3b; } .pill.top { background:#b3261e; }
+  .new { display:inline-block; padding:0 6px; margin-left:6px; border-radius:6px; font-size:10.5px; font-weight:800;
+    letter-spacing:.03em; color:#fff; background:var(--tool); vertical-align:1px; }
+  .card .k .nw { color:var(--tool); font-weight:700; margin-left:6px; }
   .d { color:var(--muted); font-size:13px; margin-top:3px; }
   canvas { width:100%; display:block; margin-top:8px; }
   details { margin:8px 0; } summary { cursor:pointer; color:var(--muted); font-size:13px; }
@@ -79,6 +82,7 @@
 <b>1-2-3 완성</b> ① 추세선 돌파 ② 전고(저)점 재시험 실패 ③ 직전 저(고)점 돌파가 모두 충족<br>
 <b>2B</b> 신고점(신저점)을 찍고 이전 고점(저점) 안쪽으로 되돌아와 마감 — 가장 빠른 신호<br>
 <b>② 재시험 실패</b> ①+② 충족 · <b>②+③</b> 추세선은 아직 · <b>① 추세선 돌파</b> 첫 경고(표에만 표시)<br>
+<b>NEW</b> 기준일(맨 위 날짜)에 처음 난 신호 — 목록 맨 위로 올립니다<br>
 <b>무효 기준</b> 이 가격을 넘으면(상승 전환은 아래로, 하락 전환은 위로) 신호가 틀린 것으로 봅니다<br>
 차트: 실선 = 추세선(○ = 기준점 A·B) · 점선 = 전고/전저점 · 파선 = 직전 반락 저점/반등 고점<br>
 후보군: 시가총액 2,000억 이상 · 20일 평균 거래대금 50억 이상. 평일에는 최근 5거래일, 금요일에는 그 주(월~금)에 새로 난 신호 중 기준일 종가까지 무효 기준을 건드리지 않은 것만 싣습니다.<br>
@@ -161,10 +165,17 @@ function _tgTheme(){
     document.getElementById('regime').innerHTML = '<div class="regime ' + (R.up ? 'up' : 'dn') + '"><b>' +
       (R.up ? '🟢 ' : '🔻 ') + esc(R.title) + '</b><span class="dt">' + esc(R.detail) + '</span><p>' + esc(R.note) + '</p></div>';
   }
+  function isNew(r){ return r.sig === D.date; }
+  var NEWTAG = '<span class="new">NEW</span>';
+  D.rows = D.rows.map(function(r, i){ r._i = i; return r; })
+    .sort(function(a, b){ return (isNew(b) - isNew(a)) || (a._i - b._i); });
   var nb = D.rows.filter(function(r){ return r.side === 'bot'; }).length, nt = D.rows.length - nb;
+  var newB = D.rows.filter(function(r){ return r.side === 'bot' && isNew(r); }).length,
+      newT = D.rows.filter(function(r){ return r.side === 'top' && isNew(r); }).length;
+  function newK(n){ return n ? '<span class="nw">오늘 +' + n + '</span>' : ''; }
   document.getElementById('cards').innerHTML =
-    '<div class="card"><div class="k">상승 전환</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
-    '<div class="card"><div class="k">하락 전환</div><div class="v" style="color:var(--bear)">' + nt + '</div></div>' +
+    '<div class="card"><div class="k">상승 전환' + newK(newB) + '</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
+    '<div class="card"><div class="k">하락 전환' + newK(newT) + '</div><div class="v" style="color:var(--bear)">' + nt + '</div></div>' +
     '<div class="card"><div class="k">후보군</div><div class="v">' + D.n_codes.toLocaleString('ko-KR') + '</div></div>';
 
   var charts = {}, html = '';
@@ -175,7 +186,7 @@ function _tgTheme(){
     html += '<div class="tablewrap"><table><tr><th>종목</th><th>신호</th><th>신호일</th><th>종가</th><th>' + CHG + '</th>' +
             '<th>무효 기준</th><th>거리</th><th>거래대금</th></tr>';
     rs.forEach(function(r){
-      var nm = r.ch ? '<a href="#' + side + r.code + '">' + esc(r.name) + '</a>' : esc(r.name);
+      var nm = (r.ch ? '<a href="#' + side + r.code + '">' + esc(r.name) + '</a>' : esc(r.name)) + (isNew(r) ? NEWTAG : '');
       html += '<tr><td>' + nm + '</td><td>' + KIND[r.kind] + '</td><td>' + md(r.sig) + '</td><td>' + fp(r.close) +
               '</td><td>' + pct(r.wk) + '</td><td>' + fp(r.stop) + '</td><td>' +
               Math.abs((r.stop / r.close - 1) * 100).toFixed(1) + '%</td><td>' + r.tv.toLocaleString('ko-KR') + '억</td></tr>';
@@ -185,7 +196,7 @@ function _tgTheme(){
       if(!r.ch) return;
       var id = side + r.code; charts[id] = r;
       html += '<div class="chartcard" id="' + id + '"><span class="nm">' + esc(r.name) + '</span><span class="code">' +
-              r.code + '</span><span class="pill ' + side + '">' + KIND[r.kind] + '</span>' +
+              r.code + '</span><span class="pill ' + side + '">' + KIND[r.kind] + '</span>' + (isNew(r) ? NEWTAG : '') +
               '<div class="d">신호일 ' + md(r.sig) + ' · ' + esc(r.desc) + '</div>' +
               '<div class="d">종가 ' + fp(r.close) + ' · ' + CHG + ' ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
               '<canvas data-id="' + id + '"></canvas></div>';
