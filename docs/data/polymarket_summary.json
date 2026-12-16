@@ -1,5 +1,5 @@
 {
- "date": "2026-12-16 17:17",
+ "date": "2026-12-16 17:30",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -23,7 +23,7 @@
  },
  "top_signal": {
   "q": "March 31, 2027 · Israel x Iran ceasefire continues through March 31, 2027?",
-  "pmss": 45.8,
+  "pmss": 40.8,
   "band": "Watch",
   "d24": -0.065,
   "prob": 0.61
@@ -31,7 +31,7 @@
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 45.8
+  "top_pmss": 40.8
  },
  "alerts": 0,
  "n_markets": 518,
