@@ -1,42 +1,60 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-16",
  "high_52w_ratio": 0.65,
  "items": [
   {
-   "name": "지니언스",
-   "ticker": "263860",
-   "close": 72800.0,
-   "change_ratio": -1.89,
-   "rs_score": 96.5,
-   "vol_ratio": 38.4,
-   "from_high": -6.3
-  },
-  {
    "name": "엑스게이트",
    "ticker": "356680",
-   "close": 29800.0,
-   "change_ratio": -5.7,
-   "rs_score": 95.6,
-   "vol_ratio": 79.1,
-   "from_high": -16.2
+   "close": 27500.0,
+   "change_ratio": -7.72,
+   "rs_score": 94.7,
+   "vol_ratio": 59.8,
+   "from_high": -22.6
+  },
+  {
+   "name": "지니언스",
+   "ticker": "263860",
+   "close": 60500.0,
+   "change_ratio": -16.9,
+   "rs_score": 93.7,
+   "vol_ratio": 73.0,
+   "from_high": -22.1
   },
   {
    "name": "삼성E&A",
    "ticker": "028050",
-   "close": 65400.0,
-   "change_ratio": 1.4,
-   "rs_score": 92.0,
-   "vol_ratio": 84.9,
-   "from_high": -7.0
+   "close": 65000.0,
+   "change_ratio": -0.76,
+   "rs_score": 90.5,
+   "vol_ratio": 72.7,
+   "from_high": -7.5
+  },
+  {
+   "name": "아이씨티케이",
+   "ticker": "456010",
+   "close": 31850.0,
+   "change_ratio": -5.21,
+   "rs_score": 83.2,
+   "vol_ratio": 68.5,
+   "from_high": -28.7
   },
   {
    "name": "삼성에스디에스",
    "ticker": "018260",
-   "close": 286500.0,
-   "change_ratio": 4.37,
-   "rs_score": 78.8,
-   "vol_ratio": 85.4,
-   "from_high": -26.3
+   "close": 272500.0,
+   "change_ratio": -4.89,
+   "rs_score": 68.4,
+   "vol_ratio": 87.1,
+   "from_high": -29.9
+  },
+  {
+   "name": "대한항공",
+   "ticker": "003490",
+   "close": 30600.0,
+   "change_ratio": -0.33,
+   "rs_score": 58.9,
+   "vol_ratio": 62.8,
+   "from_high": -9.7
   }
  ]
 }
