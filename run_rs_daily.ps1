@@ -1,9 +1,11 @@
 ﻿# =====================================================================
-# RS 스크리너 매일 갱신 (작업 스케줄러: RS일일_1930_갱신, 평일 19:30 + 화~토 08:30 예비)
+# RS 스크리너 매일 갱신 (작업 스케줄러: RS일일_1930_갱신, 평일 09:30 — 2026-12-16 변경, 이름만 1930)
 #  - quant-data\rs_daily.py : KRX 일괄 시세(유가증권·코스닥·ETF)로 가격만 새로 받아
 #    docs\rs_data.js 를 다시 만든다. 분류(섹터·업종·테마)는 금요일 주간 CSV 를 쓴다.
 #  - 이미 그 거래일로 만들었으면 아무것도 안 한다 → 하루 두 번 돌아도 안전.
-#  - KRX 는 당일 시세를 저녁~다음 날 아침에 올린다. 저녁에 아직 없으면 전 거래일 그대로 → 아침 예비 실행이 채운다.
+#  - 끝나면 run_thesis_daily.ps1 로 논리 탭(docs\thesis_data.js)까지 이어서 갱신한다.
+#  - KRX 는 당일 시세를 저녁~다음 날 아침에 올린다 → 아침 실행이 전 거래일 종가를 쓴다.
+#  - 09:30 인 이유: PC 가 8시 55분쯤 깨어나 08:30 예약은 늘 놓쳤고 따라잡기도 안 되는 날이 있었다(12-16).
 #  - 홈 카드(index.html)도 재생성. make_summary 가 leverage.html 등도 다시 쓰므로 docs 아래 추적 파일만 스테이징(git add -u docs, 새 파일·add -A 금지).
 # =====================================================================
 $proj = 'C:\Users\SAMSUNG\Desktop\클로드코드'
@@ -81,7 +83,12 @@ try {
         Write-Log 'OK: pushed rs data'
     }
     else { Write-Log 'OK: no data change, nothing to push' }
-    exit 0
+
+    # 논리 탭(thesis-lab): RS 를 먼저 올린 뒤 이어서 만든다. 6~14분 걸리므로 별도 커밋(그동안 docs 를 더럽히지 않는다).
+    Write-Log 'thesis daily start'
+    & (Join-Path $proj 'run_thesis_daily.ps1')
+    Write-Log "thesis daily exit $LASTEXITCODE"
+    exit $LASTEXITCODE
 }
 catch {
     Write-Log "ERROR: $($_.Exception.Message)"

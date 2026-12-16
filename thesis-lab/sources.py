@@ -32,6 +32,7 @@ import requests
 BASE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.normpath(os.path.join(BASE, ".."))
 QUANT_OUT = os.path.join(PROJ, "quant-data", "output")
+RS_DAILY = os.path.join(PROJ, "quant-data", "cache", "rs_daily")     # rs_daily.py 가 매일 만드는 KRX 종가·RS
 CACHE = os.path.join(BASE, "cache")
 REPORT_XLSX = os.path.join(PROJ, "리포트서머리.xlsx")
 TEXT_DIRS = {
@@ -168,6 +169,57 @@ def load_current_and_prior(min_gap_days: int = 26):
     log(f"스냅샷: 현재 {cur_ymd} ({len(cur)}종목)"
         + (f" · 비교 {prior[0]} ({len(pri)}종목)" if pri is not None else " · 비교본 없음"))
     return cur, cur_ymd, pri, (prior[0] if prior else None)
+
+
+# 매일 바뀌는 열(가격 쪽). 실적·컨센서스·업종·테마는 주간 CSV 값을 그대로 쓴다.
+PRICE_COLS = ["주가", "1일수익률(%)", "시가총액(억)", "거래대금(억)",
+              "1주수익률(%)", "1개월수익률(%)", "3개월수익률(%)", "6개월수익률(%)", "1년수익률(%)",
+              "RS_1주", "RS_1개월", "RS_3개월", "RS_6개월", "RS_1년",
+              "52주고점대비(%)", "52주저점대비(%)", "MA200대비(%)", "변동성60일(%)"]
+
+
+def latest_daily_rs(after_ymd: str) -> tuple[str, str] | None:
+    """주간 스냅샷(after_ymd)보다 새 거래일의 rs_daily_YYYYMMDD.csv 중 가장 최근 것."""
+    best = None
+    for p in glob.glob(os.path.join(RS_DAILY, "rs_daily_*.csv")):
+        m = re.fullmatch(r"rs_daily_(\d{8})\.csv", os.path.basename(p))
+        if m and m.group(1) > after_ymd and (best is None or m.group(1) > best[0]):
+            best = (m.group(1), p)
+    return best
+
+
+def overlay_daily_prices(cur: pd.DataFrame, cur_ymd: str) -> tuple[pd.DataFrame, str]:
+    """주간 스냅샷의 가격 열만 매일 RS 파일(KRX 종가)로 바꾸고 PER·PBR·PEG 를 다시 계산한다.
+
+    반환: (DataFrame, 가격 기준일 YYYYMMDD). 새 파일이 없거나 주가 열이 없으면 원본 그대로.
+    """
+    d = latest_daily_rs(cur_ymd)
+    if not d:
+        return cur, cur_ymd
+    ymd, path = d
+    r = pd.read_csv(path, dtype={"코드": str}, encoding="utf-8-sig")
+    if "주가" not in r.columns:
+        log(f"매일 RS {ymd}: 주가 열이 없는 옛 파일 — 주간 가격 유지")
+        return cur, cur_ymd
+    r["코드"] = r["코드"].str.zfill(6)
+    r = r.drop_duplicates("코드").set_index("코드")
+    w = cur.set_index("코드")
+    ix = w.index.intersection(r.index)
+    if len(ix) < len(w) * 0.8:
+        log(f"경고: 매일 RS {ymd} 가 {len(ix)}/{len(w)}종목만 맞음 — 주간 가격 유지")
+        return cur, cur_ymd
+    for c in PRICE_COLS:
+        if c in r.columns and c in w.columns:
+            w[c] = pd.to_numeric(w[c], errors="coerce").astype(float)
+            w.loc[ix, c] = pd.to_numeric(r.loc[ix, c], errors="coerce").astype(float)
+    import sys as _sys
+    q = os.path.join(PROJ, "quant-data")
+    if q not in _sys.path:
+        _sys.path.insert(0, q)
+    import collect                      # 주간 수집기와 같은 식으로 배수를 다시 계산
+    out = collect.derive_factors(w.reset_index())
+    log(f"가격·RS: {ymd} KRX 종가로 갱신 {len(ix)}/{len(w)}종목 (컨센서스·업종은 {cur_ymd})")
+    return out, ymd
 
 
 def revision_table(cur: pd.DataFrame, pri: pd.DataFrame | None) -> pd.DataFrame:
@@ -319,7 +371,7 @@ def _fetch_trend(code: str):
     return out
 
 
-def fetch_trends(codes, ttl_days=1.0):
+def fetch_trends(codes, ttl_days=0.5):      # 매일 아침 실행 — 1일이면 어제 09:40 캐시를 오늘 09:30 에 또 쓴다
     return _fetch_many(codes, _fetch_trend, "trend", ttl_days, label="투자자수급")
 
 
@@ -360,7 +412,7 @@ def _fetch_news(code: str):
     return out
 
 
-def fetch_news(codes, ttl_days=1.0):
+def fetch_news(codes, ttl_days=0.5):
     return _fetch_many(codes, _fetch_news, "news", ttl_days, workers=4, label="종목뉴스")
 
 
@@ -546,8 +598,8 @@ def dart_key() -> str:
         return ""
 
 
-def _dart_list_day(key: str, ymd: str) -> list[dict]:
-    """하루치 거래소공시 목록(list.json, pblntf_ty=I). 100건씩 페이지 순회."""
+def _dart_list_day(key: str, ymd: str) -> list[dict] | None:
+    """하루치 거래소공시 목록(list.json, pblntf_ty=I). 100건씩 페이지 순회. 중간에 실패하면 None."""
     out, page = [], 1
     while page <= 20:
         try:
@@ -555,11 +607,12 @@ def _dart_list_day(key: str, ymd: str) -> list[dict]:
                              params={"crtfc_key": key, "bgn_de": ymd, "end_de": ymd, "pblntf_ty": "I",
                                      "page_count": 100, "page_no": page}, timeout=20)
             j = r.json()
-        except Exception:
-            break
+        except Exception as ex:
+            log(f"  DART list {ymd} 수신 실패: {type(ex).__name__}")      # 예외 본문에는 키가 든 URL 이 있어 찍지 않는다
+            return None
         if j.get("status") not in ("000", "013"):        # 013 = 조회 결과 없음
             log(f"  DART list {ymd} 오류: {j.get('status')} {j.get('message')}")
-            break
+            return None
         items = j.get("list") or []
         out.extend({"code": str(x.get("stock_code") or "").strip(), "name": x.get("corp_name"),
                     "nm": re.sub(r"\s+", " ", str(x.get("report_nm") or "")).strip(),
@@ -652,12 +705,17 @@ def load_dart_contracts(days: int = 60, today: dt.date | None = None) -> list[di
         if d.weekday() >= 5:
             continue
         ymd = d.strftime("%Y%m%d")
-        ttl = 0.25 if k <= 1 else 3650          # 오늘·어제는 6시간, 과거는 영구
-        lst = _cache_get("dart_list", ymd, ttl)
+        # 그날이 끝난 뒤(다음 날 이후)에 받은 목록만 영구 캐시로 인정한다. 당일에 받은 것은 그 뒤 공시가
+        # 빠져 있으므로 6시간만 쓴다(2026-12-16: 전에는 금요일 낮에 받은 목록이 그대로 굳어 저녁 공시가 빠졌다).
+        cp = _cache_path("dart_list", ymd)
+        complete = os.path.exists(cp) and dt.date.fromtimestamp(os.path.getmtime(cp)) > d
+        lst = _cache_get("dart_list", ymd, 3650 if complete else 0.25)
         if lst is None:
             lst = _dart_list_day(key, ymd)
-            _cache_put("dart_list", ymd, lst)
             fetched_days += 1
+            if lst is None:                     # 수신 실패 — 캐시에 남기지 않고 다음 실행에서 다시 받는다
+                continue
+            _cache_put("dart_list", ymd, lst)
             time.sleep(0.1)
         for x in lst:
             nm = x["nm"]

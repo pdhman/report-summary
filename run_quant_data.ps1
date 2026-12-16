@@ -76,10 +76,8 @@ try {
 
     # thesis-lab: RS 그룹 → 재료·증거 → 실적 전달 → 스코어링 (docs	hesis_data.js).
     # 실패해도 RS 배포는 계속한다(네이버 API 장애 등).
-    Write-Log 'thesis build start'
-    Set-Location (Join-Path $proj 'thesis-lab')
-    & $py -X utf8 -u 'build_thesis.py' 2>&1 | Add-Content -Path $log -Encoding UTF8
-    if ($LASTEXITCODE -ne 0) { Write-Log "WARN: thesis build exit $LASTEXITCODE (RS 배포는 계속)" }
+    # 2026-12-16: 여기서는 돌리지 않는다. 평일 09:30 run_rs_daily.ps1 -> run_thesis_daily.ps1 이
+    # 확정 종가와 이 체인이 받은 새 컨센서스로 매일 만든다.
     Set-Location $proj
 
     # wait while other scheduled git automations are running (max 6 min)
@@ -94,7 +92,7 @@ try {
         Start-Sleep -Seconds 10
     }
 
-    git add docs/rs_data.js docs/rs.html docs/thesis_data.js docs/thesis.html 2>&1 | Add-Content -Path $log -Encoding UTF8
+    git add docs/rs_data.js docs/rs.html 2>&1 | Add-Content -Path $log -Encoding UTF8
     git diff --staged --quiet
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("rs: {0:yyyy-MM-dd} RS screener data update" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8

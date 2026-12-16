@@ -114,6 +114,8 @@ def main():
     mom = collect.momentum_factors(h[["date", "code", "close"]])
     mom["코드"] = mom["코드"].astype(str).str.zfill(6)
     info = pd.DataFrame({"코드": last["code"].values, "회사명": last["name"].values, "시장": last["market"].values,
+                         "주가": last["close"].values,          # 주가·1일수익률은 thesis-lab 이 읽는다(2026-12-16)
+                         "1일수익률(%)": (last["chg"] / (last["close"] - last["chg"]) * 100).round(2).values,
                          "시가총액(억)": (last["mktcap"] / 1e8).round(0).values, "거래대금(억)": (last["value"] / 1e8).round(1).values})
     df = info.merge(mom, on="코드", how="left")
 

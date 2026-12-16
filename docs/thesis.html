@@ -192,7 +192,7 @@
   <!-- ① 관찰: 주도 그룹 -->
   <div class="card" id="secGroups">
     <h2>주도 그룹 <span class="cnt" id="cntGroups"></span><button class="fold" data-sec="secGroups" onclick="toggleFold(this)">접기 ▲</button></h2>
-    <div class="meta">종합 RS(1M 20%·3M 40%·6M 20%·12M 20%) 순. 확산 = 그룹 내 RS≥70 종목 비중, 4주Δ = 4주 전 스냅샷 대비 그룹 평균 RS 변화. 평균점수 = 멤버(시총 상위 40)의 100점 점수 평균(자동 75 + 이 브라우저의 수동·조정 입력), 아래 Δ는 자동 부분의 전회 대비 변화.
+    <div class="meta">종합 RS(1M 20%·3M 40%·6M 20%·12M 20%) 순. 확산 = 그룹 내 RS≥70 종목 비중, 4주Δ = 4주 전 스냅샷 대비 그룹 평균 RS 변화. 평균점수 = 멤버(시총 상위 40)의 100점 점수 평균(자동 75 + 이 브라우저의 수동·조정 입력), 아래 Δ는 자동 부분의 약 1주 전 대비 변화.
       EPS↑ = 커버리지 종목 중 4주간 EPS(E) 상향 비중, OPM↑ = 최근 분기 영업이익률이 전년동기보다 높은 종목 비중. 행을 누르면 재료·기업 비교로 내려갑니다.</div>
     <div class="tblwrap"><table id="tblGroups"></table></div>
   </div>
@@ -204,7 +204,7 @@
     <h3>인과 사슬 초안 (Earnings Transmission Chain)</h3>
     <ol class="chain" id="gChain"></ol>
     <h3>③ 누가 가장 많이 버는가 — 그룹 내 기업 비교 <span class="cnt" id="gMemCnt"></span></h3>
-    <div class="meta">점수 = 100점 만점, 20항목 × 0~5점(자동 15항목 ≤75 + 수동 4항목 ≤20 + 기술적 분석 ≤5). 수동·조정 입력이 없는 종목은 자동 부분만 들어가 최대 75점입니다. Δ전회·추이는 자동 75점 기준 실행일별 기록(9/30 이전 기록은 ×2.5 환산). Core = 규모·가시성 우위, Beta = 변동성·영업레버리지 우위(업종 피어 대비). 열 머리글로 정렬, 행을 누르면 종목 상세로.</div>
+    <div class="meta">점수 = 100점 만점, 20항목 × 0~5점(자동 15항목 ≤75 + 수동 4항목 ≤20 + 기술적 분석 ≤5). 수동·조정 입력이 없는 종목은 자동 부분만 들어가 최대 75점입니다. Δ1주·추이는 자동 75점 기준이며 추이는 주당 한 점(9/30 이전 기록은 ×2.5 환산). Core = 규모·가시성 우위, Beta = 변동성·영업레버리지 우위(업종 피어 대비). 열 머리글로 정렬, 행을 누르면 종목 상세로.</div>
     <div class="tblwrap memwrap"><table id="tblMem"></table></div>
     <h3>④ 재료·증거 <span class="cnt">— 리포트·공시·뉴스·매크로 언급 (각 목록은 안에서 스크롤)</span></h3>
     <div class="grid2">
@@ -309,12 +309,12 @@ function calc100(c, man, autoTotalOverride) {
 }
 const tagCls = c => c === 'Core' ? 't-core' : c === 'Beta' ? 't-beta' : 't-mixed';
 const chgTxt = v => (v === null || v === undefined) ? '' : v === 0 ? '±0' : (v > 0 ? '+' : '') + v;
-const chgHtml = (v, unit='') => (v === null || v === undefined) ? '<span class="sub">첫 기록</span>' : `<span class="sub ${cls(v)}">${chgTxt(v)}${unit} 전회</span>`;
+const chgHtml = (v, unit='') => (v === null || v === undefined) ? '<span class="sub">첫 기록</span>' : `<span class="sub ${cls(v)}">${chgTxt(v)}${unit} 1주</span>`;
 const gradeOf = t => t >= 25 ? '매우 강한 투자 후보' : t >= 21 ? '적극적인 관심' : t >= 17 ? 'Watchlist' : t >= 13 ? '논리가 아직 부족' : '투자 보류';
 let kind = '업종', curG = null, curC = null, lvFilter = 0;
 const sortState = {};
 
-$('#asof').textContent = D.asof || '-'; $('#prior').textContent = D.prior_asof || '-'; $('#gen').textContent = D.generated || '';
+$('#asof').textContent = (D.asof || '-') + (D.cons_asof && D.cons_asof !== D.asof ? ` · 컨센서스 ${D.cons_asof}` : ''); $('#prior').textContent = D.prior_asof || '-'; $('#gen').textContent = D.generated || '';
 
 // ---------------- datalist
 (function(){
@@ -383,7 +383,7 @@ function renderGroups() {
     {h:'EPS↑ 비중', v:r=>r.eps_up_share, f:r=>nz(r.eps_up_share,0,'%')},
     {h:'OPM↑ 비중', v:r=>r.margin_up_share, f:r=>nz(r.margin_up_share,0,'%')},
     {h:'PER(E) 중앙', v:r=>r.per_e_med, f:r=>nz(r.per_e_med,1,'x')},
-    {h:'평균점수 /100', v:r=>r.avg100, f:r=>r.avg100 == null ? '-' : `${r.avg100}${r.score_avg_chg == null ? '<span class="sub">-</span>' : `<span class="sub ${cls(r.score_avg_chg)}">${chgTxt(r.score_avg_chg)} 전회 · ↑${r.n_up} ↓${r.n_down}</span>`}`},
+    {h:'평균점수 /100', v:r=>r.avg100, f:r=>r.avg100 == null ? '-' : `${r.avg100}${r.score_avg_chg == null ? '<span class="sub">-</span>' : `<span class="sub ${cls(r.score_avg_chg)}">${chgTxt(r.score_avg_chg)} 1주 · ↑${r.n_up} ↓${r.n_down}</span>`}`},
     {h:'리포트30일', v:r=>r.rep30 ?? null, f:r=>r.deep ? `${r.rep30}건<span class="sub">${r.rep_codes30}종목</span>` : '-'},
     {h:'공급계약 공시60일', v:r=>r.dart60 ?? null, f:r=>r.deep ? (r.dart60 ? `${r.dart60}건<span class="sub">${r.dart_codes60}종목</span>` : '0') : '-'},
     {h:'뉴스7일', v:r=>r.news7 ?? null, f:r=>r.deep ? r.news7 : '-'},
@@ -404,7 +404,7 @@ function showGroup(id) {
     ['확산 (RS≥70)', nz(g.breadth70,0,'%'), `RS≥90 ${nz(g.p90,0,'%')}`], ['OP YoY(E) 중앙값', sg(g.op_yoy_e_med,0,'%'), `커버 ${g.n_cov}종목`],
     ['EPS(E) 4주 상향 비중', nz(g.eps_up_share,0,'%'), ''], ['OPM 확대 종목 비중', nz(g.margin_up_share,0,'%'), '최근분기 vs 전년동기'],
     ['PER(E) 중앙값', nz(g.per_e_med,1,'x'), ''], ['리포트 30일', g.deep ? `${g.rep30}건` : '-', g.deep ? `${g.rep_codes30}종목` : ''],
-    ['멤버 평균점수 /100', groupAvg100(g) ?? '-', `자동 ${g.score_avg ?? '-'}/75${g.score_avg_chg == null ? ' · 전회 기록 없음' : ` · ${chgTxt(g.score_avg_chg)} 전회 · 상승 ${g.n_up} / 하락 ${g.n_down}`}`],
+    ['멤버 평균점수 /100', groupAvg100(g) ?? '-', `자동 ${g.score_avg ?? '-'}/75${g.score_avg_chg == null ? ' · 지난주 기록 없음' : ` · ${chgTxt(g.score_avg_chg)} 1주 · 상승 ${g.n_up} / 하락 ${g.n_down}`}`],
   ].map(([k,v,s]) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}${s?` <small>${s}</small>`:''}</div></div>`).join('');
   $('#gChain').innerHTML = (g.chain || ['심화 분석 대상 그룹이 아닙니다. build_thesis.py --top 값을 늘리면 포함됩니다.']).map(s => `<li>${esc(s)}</li>`).join('');
   // evidence
@@ -425,7 +425,7 @@ function showGroup(id) {
   const cols = [
     {h:'종목', l:true, v:r=>r.name, f:r=>`<b>${esc(r.name)}</b> <span class="code">${r.code}</span><span class="sub">${esc(r.ind||'')} · 매출 ${r.rev_rank??'-'}위</span>`},
     {h:'점수 /100', v:r=>r.k100.final100, f:r=>`${sc100Badge(r.k100.final100)}<span class="sub">자동 ${r.gtotal}/75${r.k100.nOv ? '→' + r.k100.adjTotal : ''}${r.k100.manN ? ` · 수동 ${r.k100.man100 + r.k100.tech100}/25` : ''}</span>`},
-    {h:'Δ전회(자동)', v:r=>r.score_chg, f:r=>chgHtml(r.score_chg)},
+    {h:'Δ1주(자동)', v:r=>r.score_chg, f:r=>chgHtml(r.score_chg)},
     {h:'점수 추이(자동)', v:r=>(r.hist||[]).length, f:r=>spark((r.hist||[]).map(h=>h[1]), 0, 75)},
     {h:'구분', v:r=>r.cls||'', f:r=>r.cls ? `<span class="tag ${tagCls(r.cls)}">${r.cls}</span>` : '-'},
     {h:'시총(억)', v:r=>r.mcap, f:r=>fmtInt(r.mcap)},
@@ -616,7 +616,7 @@ function showCompany(code, scroll) {
   let h = '<thead><tr><th>구분</th><th>항목</th><th>근거</th><th style="text-align:center">점수</th></tr></thead><tbody>';
   const ichg = {}; (c.item_chg || []).forEach(([i, d]) => ichg[i] = d);
   D.items.forEach((it, i) => { const r = sc.items[i]; const p = r[0]; const o = ov(i); const shown = o !== null ? o : p; const pc = shown === null ? 'pna' : 'p' + shown;
-    const d = ichg[i]; const dh = d == null ? '' : `<div class="sub ${cls(d)}" style="font-size:10.5px">${chgTxt(d)} 전회</div>`;
+    const d = ichg[i]; const dh = d == null ? '' : `<div class="sub ${cls(d)}" style="font-size:10.5px">${chgTxt(d)} 1주</div>`;
     const changed = o !== null && o !== (p || 0);
     const sel = `<select class="ovSel ${pc}" data-i="${i}" title="자동 ${p === null ? '-' : p}점 · 바꾸면 조정치로 저장">${[0,1,2,3,4,5].map(v => `<option value="${v}" ${shown === v ? 'selected' : ''}>${v}</option>`).join('')}${p === null && o === null ? '<option value="" selected>-</option>' : ''}</select>`;
     h += `<tr class="${changed ? 'ovrow' : ''}"><td class="cat">${it.cat}</td><td><b>${esc(it.q)}</b><div class="why">${esc(it.how)}</div></td><td class="why">${esc(r[1])}</td><td class="p">${sel}${changed ? `<div class="sub" style="font-size:10.5px">자동 ${p === null ? '-' : p} → 조정</div>` : ''}${dh}</td></tr>`; });
@@ -662,7 +662,7 @@ function refreshMemRow(code) { renderGroups(); if (curG && $('#tblMem').querySel
 function resetManual() { if (!curC) return; try { localStorage.setItem('thesis:' + curC, JSON.stringify({_del: true, _ts: Date.now()})); } catch(e) {} syncQueue(curC); showCompany(curC, false); refreshMemRow(curC); }
 function copyMd() {
   const c = C[curC]; if (!c) return; const g = G.find(x => x.kind === '업종' && x.name === c.ind) || {}; const at = autoText(c, g); const man = LS(curC);
-  let md = `# ${c.name} (${c.code}) 투자 논리 — 기준 ${D.asof}\n\n업종 ${c.ind||'-'} · ${c.cls||'-'} · 자동점수 **${c.score.total}/75** (${c.score.grade})${c.score_chg == null ? '' : ` · 전회 ${c.score_prev} (${chgTxt(c.score_chg)})`}\n점수 추이: ${(c.hist||[]).map(h=>`${fmtD(h[0])} ${h[1]}`).join(' → ')}\n\n`;
+  let md = `# ${c.name} (${c.code}) 투자 논리 — 기준 ${D.asof}\n\n업종 ${c.ind||'-'} · ${c.cls||'-'} · 자동점수 **${c.score.total}/75** (${c.score.grade})${c.score_chg == null ? '' : ` · 1주 전 ${c.score_prev} (${chgTxt(c.score_chg)})`}\n점수 추이: ${(c.hist||[]).map(h=>`${fmtD(h[0])} ${h[1]}`).join(' → ')}\n\n`;
   TPL.forEach(([k, q]) => { md += `## ${q}\n${at[k]}\n${man['t_' + k] ? '\n> ' + man['t_' + k].replace(/\n/g, '\n> ') + '\n' : ''}\n`; });
   md += `## 체크리스트\n| 구분 | 항목 | 근거 | 점수 |\n|---|---|---|---|\n`;
   let adj = 0;
@@ -729,7 +729,7 @@ function deltaCard(code, meta, fm, pfm) {
   const c = C[code]; const base = String(fm.date || meta.date || '');
   const pct = (a, b) => (a && b) ? (b / a - 1) * 100 : null;
   const chg = (a, b, d = 1) => { const p = pct(a, b); return p == null ? '' : `<span class="${cls(p)}">${sg(p, d, '%')}</span>`; };
-  const head = `<div class="meta" style="margin:4px 2px 2px">📌 <b>리서치 기준(${base}) 대비 지금</b> — 자동 숫자, 시세·컨센서스는 데이터 기준일 ${D.asof}. 본문은 공시·실적 뒤 해당 STEP 만 손보면 됩니다.</div>`;
+  const head = `<div class="meta" style="margin:4px 2px 2px">📌 <b>리서치 기준(${base}) 대비 지금</b> — 자동 숫자, 시세는 ${D.asof} 종가, 컨센서스는 ${D.cons_asof || D.asof} 기준. 본문은 공시·실적 뒤 해당 STEP 만 손보면 됩니다.</div>`;
   if (!c) return head + '<div class="meta">퀀트데이터에 없는 종목이라 자동 비교를 만들 수 없습니다.</div>';
   const items = [];
   const px = c.price;
@@ -745,7 +745,7 @@ function deltaCard(code, meta, fm, pfm) {
   const newDart = (c.dart || []).filter(h => h.d > base);
   items.push(['기준일 이후 수주 공시', `<b>${newDart.length}</b>건`, newDart.length ? `${newDart[0].d} ${esc((newDart[0].content || newDart[0].nm || '').slice(0, 28))}` : '새 공급계약 공시 없음 (60일 창)']);
   items.push(['다음 실적', c.next_earn_days != null ? `D-${c.next_earn_days}` : '-', c.next_earn_label || (fm.base_next_event ? '리서치 당시: ' + esc(String(fm.base_next_event)) : '')]);
-  if (c.score) items.push(['자동 점수 (게시 → 지금)', `${meta.auto_score ?? '-'} → <b>${c.score.total}</b>`, `/${c.score.max || 75}${c.score_chg != null ? ' · 전회 ' + chgTxt(c.score_chg) : ''}`]);
+  if (c.score) items.push(['자동 점수 (게시 → 지금)', `${meta.auto_score ?? '-'} → <b>${c.score.total}</b>`, `/${c.score.max || 75}${c.score_chg != null ? ' · 1주 ' + chgTxt(c.score_chg) : ''}`]);
   if (pfm && pfm.stop && px) {
     const toStop = pct(px, pfm.stop), toT1 = pfm.target1 ? pct(px, pfm.target1) : null;
     const warn = px <= pfm.stop ? '<span class="warn">🚨 손절선 이탈</span>' : px <= pfm.stop * 1.05 ? '<span class="warn">⚠️ 손절선 5% 이내</span>' : '';

@@ -20,6 +20,7 @@ thesis-lab 빌더 — "현상 → 원인 → 산업 확인 → 병목 → 증거
 
 실행:  python build_thesis.py              # 전체
        python build_thesis.py --offline    # 네트워크 없이 캐시·CSV 만으로
+       python build_thesis.py --daily      # 평일 아침 자동 실행용 — 오늘 이미 만들었으면 건너뛴다
        python build_thesis.py --top 10     # 심화 분석 그룹 수(업종·테마 각각)
 """
 from __future__ import annotations
@@ -199,7 +200,9 @@ def group_stats(sub: pd.DataFrame, prior_rs: pd.Series | None) -> dict | None:
 
 
 # ------------------------------------------------------------------ 점수 히스토리
-HIST_KEEP = 12         # 종목별 보관 스냅샷 수
+HIST_KEEP = 12         # 추이에 보여줄 점 수 — 매일 실행(2026-12-16~)이라 주당 한 점(그 주 마지막 실행)
+HIST_DAYS = 120        # 읽을 점수 파일 범위(일)
+CMP_DAYS = 5           # 점수 변화 비교 대상: 5일 이상 지난 가장 최근 실행 = 약 1주 전
 
 
 def load_score_history(exclude_ymd: str) -> dict[str, list]:
@@ -214,6 +217,8 @@ def load_score_history(exclude_ymd: str) -> dict[str, list]:
         if not m or m.group(1) == exclude_ymd:
             continue
         ymd = m.group(1)
+        if (dt.date.today() - dt.datetime.strptime(ymd, "%Y%m%d").date()).days > HIST_DAYS:
+            continue
         try:
             d = pd.read_csv(p, dtype={"코드": str}, encoding="utf-8-sig")
         except Exception:
@@ -235,10 +240,43 @@ def load_score_history(exclude_ymd: str) -> dict[str, list]:
     return hist
 
 
+def weekly_points(h: list, today: dt.date) -> list:
+    """[(ymd, 총점, 항목)] → 이번 주를 뺀 지난 주들의 마지막 실행만 [[ymd, 총점]] 으로."""
+    by_week: dict = {}
+    for ymd, t, _ in h:
+        wk = dt.datetime.strptime(ymd, "%Y%m%d").date().isocalendar()[:2]
+        if wk != today.isocalendar()[:2]:
+            by_week[wk] = [ymd, t]
+    return [by_week[w] for w in sorted(by_week)]
+
+
+def week_ago(h: list, today: dt.date):
+    """약 1주 전 기록(CMP_DAYS 일 이상 지난 가장 최근 실행). 없으면 가장 오래된 기록."""
+    old = [x for x in h if (today - dt.datetime.strptime(x[0], "%Y%m%d").date()).days >= CMP_DAYS]
+    return old[-1] if old else h[0]
+
+
+def already_built_today() -> bool:
+    """docs/thesis_data.js 가 오늘 만들어졌고 가격 기준일도 가장 최신이면 True."""
+    import re
+    try:
+        with open(OUT_JS, encoding="utf-8") as f:
+            head = f.read(400)
+    except FileNotFoundError:
+        return False
+    gen = re.search(r'"generated":"(\d{4}-\d{2}-\d{2})', head)
+    asof = re.search(r'"asof":"(\d{4})-(\d{2})-(\d{2})"', head)
+    if not gen or not asof or gen.group(1) != dt.date.today().isoformat():
+        return False
+    have = "".join(asof.groups())
+    return S.list_snapshots()[-1][0] <= have and S.latest_daily_rs(have) is None
+
+
 # ------------------------------------------------------------------ 메인
 def build(top: int = 15, offline: bool = False) -> str:
     today = dt.date.today()
-    cur, cur_ymd, pri, pri_ymd = S.load_current_and_prior()
+    cur, cons_ymd, pri, pri_ymd = S.load_current_and_prior()
+    cur, cur_ymd = S.overlay_daily_prices(cur, cons_ymd)      # cur_ymd = 가격 기준일, cons_ymd = 컨센서스 기준일
     df = cur.copy()
     df["RS"] = composite_rs(df)
     df["covered"] = pd.to_numeric(df["EPS(E,원)"], errors="coerce").notna()
@@ -305,6 +343,10 @@ def build(top: int = 15, offline: bool = False) -> str:
         quarters = S.fetch_quarters(deep)
         trends = S.fetch_trends(deep)
         news = S.fetch_news(sorted(news_codes))
+        # 네이버 장애로 대부분 비면 어제 페이지를 빈 값으로 덮지 않고 멈춘다
+        for label, got in (("분기실적", quarters), ("투자자수급", trends)):
+            if len(got) < len(deep) * 0.7:
+                raise SystemExit(f"중단: {label} 수신 {len(got)}/{len(deep)}종목 — 기존 페이지를 유지합니다")
     reports = S.load_reports(days=60, today=today)
     narratives = S.load_narratives(days=14, today=today)
     try:
@@ -442,9 +484,9 @@ def build(top: int = 15, offline: bool = False) -> str:
     for code, c in companies.items():
         h = hist.get(code, [])
         tot = c["score"]["total"]
-        c["hist"] = [[ymd, t] for ymd, t, _ in h][-(HIST_KEEP - 1):] + [[today_ymd, tot]]
+        c["hist"] = weekly_points(h, today)[-(HIST_KEEP - 1):] + [[today_ymd, tot]]
         if h:
-            p_ymd, p_tot, p_items = h[-1]
+            p_ymd, p_tot, p_items = week_ago(h, today)
             c["prev_ymd"], c["score_prev"], c["score_chg"] = p_ymd, p_tot, round(tot - p_tot, 1)
             if p_items:
                 c["item_chg"] = [[i, round((it[0] or 0) - (p_items[i] or 0), 1)]
@@ -568,6 +610,7 @@ def build(top: int = 15, offline: bool = False) -> str:
     # ---------- 저장
     payload = {
         "asof": f"{cur_ymd[:4]}-{cur_ymd[4:6]}-{cur_ymd[6:]}",
+        "cons_asof": f"{cons_ymd[:4]}-{cons_ymd[4:6]}-{cons_ymd[6:]}",
         "prior_asof": f"{pri_ymd[:4]}-{pri_ymd[4:6]}-{pri_ymd[6:]}" if pri_ymd else None,
         "generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
         "items": [{"k": k, "cat": cat, "q": q, "how": how} for k, cat, q, how in ITEMS],
@@ -613,5 +656,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=15, help="심화 분석 그룹 수(업종·테마 각각)")
     ap.add_argument("--offline", action="store_true", help="네트워크 없이 캐시만 사용")
+    ap.add_argument("--daily", action="store_true", help="오늘 최신 가격으로 이미 만들었으면 건너뛴다")
     a = ap.parse_args()
+    if a.daily and already_built_today():
+        S.log("오늘 이미 최신 가격으로 만들었습니다 — 변경 없음")
+        sys.exit(0)
     build(top=a.top, offline=a.offline)
