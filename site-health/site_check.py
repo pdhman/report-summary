@@ -61,6 +61,7 @@ MIN_BYTES = 3000
 #   데이터 파일 → (이름, 담당 예약 작업, 기대 규칙(CARDS 와 같은 규칙), 페이지)
 DATA_PAGES = {
     "sepa_data.js": ("종목탐색 › SEPA·VCP", "SEPA_1705_게시", "pm_today", "sepa.html"),   # 평일 17:05(재시도 17:50)
+    "thesis_data.js": ("분석 › 논리", "RS일일_1930_갱신", "tdays:3", "thesis.html"),   # 평일 09:30 RS 갱신 뒤(12-16~)
 }
 
 # 작업 결과 코드 중 실패가 아닌 것: 0 성공 · 267009 실행 중 · 267011 아직 안 돔 · 267014 사용자가 중지
@@ -244,7 +245,7 @@ def main():
     for js, (name, task, rule, page) in DATA_PAGES.items():
         try:
             r = get(f"{SITE}/{js}")
-            m = re.search(r'"date":"(\d{4}-\d{2}-\d{2})"', r.text[:500]) if r.ok else None
+            m = re.search(r'"(?:date|asof)":"(\d{4}-\d{2}-\d{2})"', r.text[:500]) if r.ok else None
             if not m:
                 issues.append({"kind": "data", "what": f"데이터 파일 이상: {name}",
                                "detail": f"{js} " + (f"HTTP {r.status_code}" if not r.ok else "기준일을 읽지 못함"),

@@ -19,10 +19,14 @@ python thesis_report.py --group 반도체와반도체장비   # 그룹 요약
 python thesis_report.py --top 20                  # 자동점수 상위 20
 ```
 
-자동 실행: `run_quant_data.ps1`(금 17:00 / 월말 17:00)이 collect → rs_build 뒤에 이 빌드를
-돌리고 `docs/thesis.html`, `docs/thesis_data.js` 를 함께 커밋·배포한다.
-평일에 갱신하려면 `python build_thesis.py` 를 수동 실행(리포트·뉴스·수급은 매일 바뀜, RS 는
-주간 스냅샷 기준).
+자동 실행: **평일 09:30** 작업 `RS일일_1930_갱신`(이름만 1930) → `run_rs_daily.ps1` 이 RS 를 올린 뒤
+`run_thesis_daily.ps1` 이 `build_thesis.py --daily` 를 돌려 `docs/thesis_data.js` 를 커밋·배포한다(6~14분, 2026-12-16~).
+
+- 매일 바뀌는 것: 주가·RS·52주 고점·MA200·PER/PBR/PEG(전 거래일 KRX 종가, `quant-data/cache/rs_daily/`), 수급, 리포트, 뉴스, 공시
+- 주 1회 바뀌는 것: 컨센서스·업종·테마(금요일 `run_quant_data.ps1` 의 주간 CSV → 다음 평일 아침 반영). 금요일 체인은 논리 탭을 만들지 않는다
+- 장 마감 뒤가 아니라 아침인 이유: 17시에는 네이버 수급과 KRX 시세가 아직 전날 것이다
+- 점수 변화(Δ1주)는 5일 이상 지난 가장 최근 실행과 비교, 추이는 주당 한 점
+- 네이버 수신이 70% 미만이면 기존 페이지를 덮지 않고 멈춘다. 로그는 `logs/thesisdaily_*.log`
 
 ## 파이프라인과 데이터 소스
 

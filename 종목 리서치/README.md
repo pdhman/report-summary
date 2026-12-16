@@ -15,7 +15,7 @@
 `docs/thesis/index.json` 이 목록(종목·날짜·점수·분류·판단)이고, `thesis-lab/publish_thesis.py` 가 frontmatter 를 읽어 갱신한다.
 
 뷰어는 종목을 열면 **📌 리서치 기준 대비 지금** 카드를 자동으로 만든다: 기준 주가 → 지금, 올해 EPS(E)·영업이익(E) 컨센서스 변화, PER·52주 고점 대비, 최근 분기, 기준일 이후 리포트·수주 공시 건수, 다음 실적 D-day, 자동 점수. PC 에서 열면 🔒 목표1·손절까지 % 와 손절선 근접 경고도 붙는다.
-자동 숫자의 원천은 `docs/thesis_data.js`(금요일 17:00 자동, 평일은 `python -X utf8 thesis-lab/build_thesis.py` 로 수동 갱신).
+자동 숫자의 원천은 `docs/thesis_data.js`(평일 09:30 자동 — 주가·수급·리포트·공시는 매일, 컨센서스는 금요일 수집분. 바로 갱신하려면 `python -X utf8 thesis-lab/build_thesis.py`).
 
 ## 1. 새 PPT 를 올릴 때
 
