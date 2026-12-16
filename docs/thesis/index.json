@@ -105,5 +105,21 @@
   "file": "thesis/327260.md",
   "prev_score": null,
   "prev_date": null
+ },
+ "018260": {
+  "name": "삼성에스디에스",
+  "ind": "IT서비스",
+  "date": "2026-12-15",
+  "score": 8,
+  "scale": 12,
+  "cls": "Watchlist",
+  "src": "research",
+  "verdict": "추격 지양 · 눌림 분할 접근, 나머지 비중은 1월 4Q 실적·2027 가이던스 확인 후",
+  "title": "현금 7조원으로 AI 공장을 짓는 캡티브 IT서비스 — 좋은 회사지만 가격이 이익보다 먼저 갔다",
+  "auto_score": 37,
+  "auto_scale": 75,
+  "file": "thesis/018260.md",
+  "prev_score": null,
+  "prev_date": null
  }
 }
