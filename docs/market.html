@@ -13,6 +13,12 @@
     <button class="dp-btn" id="dp-prev" aria-label="이전 거래일">&#9664;</button>
     <button class="dp-btn" id="dp-next" aria-label="다음 거래일">&#9654;</button>
     <button class="dp-btn dp-latest" id="dp-latest">최신으로</button>
+    <div class="chips range-chips" id="tab-range" title="페이지의 모든 차트 기간">
+      <span class="range-lab">차트 기간</span>
+      <button class="chip active" data-r="126">6개월</button>
+      <button class="chip" data-r="252">12개월</button>
+      <button class="chip" data-r="9999">전체</button>
+    </div>
   </div>
 
   <!-- ============ 종합 스코어 ============ -->
@@ -60,11 +66,6 @@
         <button class="chip active" data-m="all">전체</button>
         <button class="chip" data-m="kospi">코스피</button>
         <button class="chip" data-m="kosdaq">코스닥</button>
-      </div>
-      <div class="chips" id="tab-range">
-        <button class="chip" data-r="63">3개월</button>
-        <button class="chip active" data-r="126">6개월</button>
-        <button class="chip" data-r="9999">전체</button>
       </div>
     </div>
     <div id="badge-zbt"></div>
@@ -190,6 +191,8 @@
     padding:5px 12px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit; transition:all .15s; }
   .chip:hover { border-color:var(--accent); color:var(--accent); }
   .chip.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .range-chips { margin-left:auto; align-items:center; }
+  .range-lab { font-size:12px; color:var(--muted); font-weight:700; margin-right:2px; }
   .chips.mini { display:inline-flex; gap:4px; vertical-align:middle; margin:0 2px; }
   .chips.mini .chip { padding:2px 9px; font-size:11.5px; }
 
@@ -309,7 +312,8 @@ function el(id){ return document.getElementById(id); }
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 function fmt(v, nd){ return v == null ? '–' : v.toLocaleString('ko-KR', {minimumFractionDigits:nd||0, maximumFractionDigits:nd||0}); }
 function lastVal(arr){ if(!arr) return null; for(var i=arr.length-1;i>=0;i--){ if(arr[i]!=null) return arr[i]; } return null; }
-var state = { m:'all', n:126, d:null, date:null, pv:'amt' };   // pv = 풋·콜 차트 단위(amt 거래대금 | vol 계약 수)
+var state = { m:'all', n:126, d:null, date:null, pv:'amt' };
+try { var _r = +localStorage.getItem('mk_range'); if(_r === 126 || _r === 252 || _r === 9999) state.n = _r; } catch(err){}   // pv = 풋·콜 차트 단위(amt 거래대금 | vol 계약 수)
 try { if(localStorage.getItem('mk_pcvol') === 'vol') state.pv = 'vol'; } catch(e){}   // d = 선택일 인덱스(D.dates 기준)
 
 /* ================= 범용 차트 =================
@@ -1132,6 +1136,9 @@ if (D) {
   buildDatebar();
   renderHeader(); renderGauges(); updateDaySum(); renderKeyFigs();
   renderTiles();
+  el('tab-range').querySelectorAll('.chip').forEach(function(c){
+    c.classList.toggle('active', +c.dataset.r === state.n);
+  });
   renderAll();
   el('tab-market').addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
@@ -1141,7 +1148,9 @@ if (D) {
   el('tab-range').addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
     this.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('active'); });
-    b.classList.add('active'); state.n = +b.dataset.r; renderAll();
+    b.classList.add('active'); state.n = +b.dataset.r;
+    try { localStorage.setItem('mk_range', String(state.n)); } catch(err){}
+    renderAll();
   });
   if(el('tab-pcvol')) el('tab-pcvol').addEventListener('click', function(e){
     var b = e.target.closest('.chip'); if(!b) return;
