@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17 10:10",
+ "date": "2026-12-17 16:36",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -10,26 +10,30 @@
   "top": {
    "label": "25 bps increase",
    "prob": 0.785,
-   "d24": null
+   "d24": 0.01
   },
-  "mean": 19.48,
-  "mean_d24": -0.215,
+  "mean": 19.674,
+  "mean_d24": 0.342,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
- "recession": null,
+ "recession": {
+  "prob": 0.0125,
+  "d24": 0.0005,
+  "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
+ },
  "top_signal": {
-  "q": "↑ $80 · Will WTI Crude Oil (WTI) hit (HIGH) $80 in December?",
-  "pmss": 50.0,
+  "q": "≥3.3% · Will Mexico’s November unemployment rate be greater than or equal to 3.3%?",
+  "pmss": 52.3,
   "band": "Watch",
-  "d24": 0.345,
-  "prob": 0.815
+  "d24": -0.194,
+  "prob": 0.08
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 50.0
+  "top_pmss": 52.3
  },
  "alerts": 0,
- "n_markets": 551,
+ "n_markets": 546,
  "source": "direct"
 }
