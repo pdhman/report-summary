@@ -34,6 +34,8 @@ $logDir = Join-Path $proj 'logs'
 if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir | Out-Null }
 $log = Join-Path $logDir ("rsdaily_{0:yyyyMMdd_HHmmss}.log" -f (Get-Date))
 function Write-Log($m) { "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) $m" | Add-Content -Path $log -Encoding UTF8 }
+# git 충돌 문구가 남은 docs 추적 파일 목록. 다른 세션의 pull --autostash 가 겹치면 생긴다(2026-12-17 홈·레버리지에 그대로 게시된 사고).
+function Get-ConflictDocs { @(git -c core.quotepath=off grep -lI -e '^<<<<<<< ' -e '^>>>>>>> ' -- docs 2>$null) }
 
 try {
     # 주간 수집(QuantDataWeekly)이 돌고 있으면 끝날 때까지 기다린다(최대 60분) — 같은 rs_data.js 를 쓴다
@@ -63,6 +65,19 @@ try {
         if (-not $busy) { break }
         Write-Log 'waiting for other git tasks to finish...'
         Start-Sleep -Seconds 10
+    }
+
+    # 충돌 문구 검사: 있으면 홈·레버리지 페이지를 한 번 다시 만들고, 그래도 남으면 아무것도 올리지 않는다
+    $bad = Get-ConflictDocs
+    if ($bad.Count) {
+        Write-Log "WARN: conflict markers in $($bad -join ', ') - rebuilding once"
+        & $py -u -c "import make_summary; make_summary.build()" 2>&1 | Add-Content -Path $log -Encoding UTF8
+        $bad = Get-ConflictDocs
+        if ($bad.Count) {
+            Write-Log "ERROR: conflict markers still in $($bad -join ', ') - nothing committed, manual check needed"
+            exit 1
+        }
+        Write-Log 'OK: conflict markers cleared by rebuild'
     }
 
     git add -u docs 2>&1 | Add-Content -Path $log -Encoding UTF8
