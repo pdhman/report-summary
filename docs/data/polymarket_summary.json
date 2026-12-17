@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17 04:12",
+ "date": "2026-12-17 10:10",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -13,23 +13,23 @@
    "d24": null
   },
   "mean": 19.48,
-  "mean_d24": -0.492,
+  "mean_d24": -0.215,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": null,
  "top_signal": {
   "q": "↑ $80 · Will WTI Crude Oil (WTI) hit (HIGH) $80 in December?",
-  "pmss": 42.5,
+  "pmss": 50.0,
   "band": "Watch",
-  "d24": 0.4,
-  "prob": 0.82
+  "d24": 0.345,
+  "prob": 0.815
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 42.5
+  "top_pmss": 50.0
  },
  "alerts": 0,
- "n_markets": 510,
+ "n_markets": 551,
  "source": "direct"
 }
