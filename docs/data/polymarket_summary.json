@@ -1,5 +1,5 @@
 {
- "date": "2026-12-19 03:13",
+ "date": "2026-12-19 07:09",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -13,7 +13,7 @@
    "d24": 0.0
   },
   "mean": 20.756,
-  "mean_d24": 0.205,
+  "mean_d24": 0.264,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,17 +23,17 @@
  },
  "top_signal": {
   "q": "25 bps increase · Will the Fed increase interest rates by 25 bps after the April 2027 meeting?",
-  "pmss": 66.0,
-  "band": "Interest",
-  "d24": 0.05,
-  "prob": 0.235
+  "pmss": 72.5,
+  "band": "Tactical Signal",
+  "d24": 0.06,
+  "prob": 0.245
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 66.0
+  "top_pmss": 72.5
  },
- "alerts": 2,
- "n_markets": 574,
+ "alerts": 1,
+ "n_markets": 560,
  "source": "direct"
 }
