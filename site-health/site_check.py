@@ -14,6 +14,7 @@
   ① 홈 카드 날짜: 카드마다 '이 시각이면 최소 이 날짜여야 한다'는 기대값과 비교
   ② 주요 페이지: HTTP 200 · 빈 안내문('아직 게시되지 않았습니다') 아님 · 너무 작지 않음
      + 홈 카드가 없는 하위 탭(종목탐색 › SEPA·VCP)은 데이터 파일의 기준일이 기대 날짜 이상인지
+     + 폴리마켓 페이지 속 7일 변화·추이 차트가 비어 있지 않은지(날짜는 새로워도 속이 빌 수 있음)
   ③ 오늘 시황 원본 md / 마감시황 md / 시장의 시선 json 이 GitHub 에 있는지
   ④ 작업 스케줄러: 이 폴더의 예약 작업 중 오늘 실행됐는데 결과 코드가 실패인 것
   ⑤ 로컬 git: 리베이스 멈춤 · main 아님 · 푸시 안 된 커밋 · 추적 파일 미커밋 수정(→ 17:30 자동화 실패 원인)
@@ -169,6 +170,39 @@ def task_failures(today: dt.date):
     return out
 
 
+PM_MIN_D7 = 15      # 7일 변화가 계산된 시장 수 하한(정상 60개 안팎 = 거래량 상위 70개 중 1주 이력 있는 것)
+
+
+def polymarket_content():
+    """폴리마켓 페이지 속 DATA 를 읽어 7일 변화·추이 차트가 비지 않았는지 본다.
+    2026-12-11 CLOB 가격 이력 API 폐지(410) 때 카드 날짜는 매번 새로웠지만 7일 변화·추이가
+    일주일 내내 비어 있었다(12-18 사용자가 브리핑 중 발견) → 그 재발 감지용."""
+    name, task, page = "폴리마켓 내용", "(GitHub Actions) Polymarket Macro Watch", "polymarket.html"
+    try:
+        r = get(f"{SITE}/{page}")
+        if not r.ok:
+            return []                                    # 접속 문제는 ① 홈 카드·② 페이지 점검이 잡는다
+        t = r.text
+        i = t.find("const DATA = ")
+        D, _ = json.JSONDecoder().raw_decode(t[i + 13:])
+    except Exception as e:
+        return [{"kind": "pm_data", "what": f"{name}: 데이터를 읽지 못함", "detail": str(e)[:150],
+                 "card": page, "task": task}]
+    rows = [m for g in D.get("groups", []) for e in g.get("events", []) for m in e.get("markets", [])]
+    n_d7 = sum(1 for m in rows if m.get("d7") is not None)
+    n_series = sum(1 for s in D.get("series", []) if len(s.get("values") or []) >= 2)
+    out = []
+    if rows and n_d7 < PM_MIN_D7:
+        out.append({"kind": "pm_data", "what": f"{name}: 7일 변화가 거의 비어 있음",
+                    "detail": f"시장 {len(rows)}개 중 7일 변화 {n_d7}개(정상 60개 안팎), 추이 차트 {n_series}개"
+                              " — 가격 이력 수집 실패 의심", "card": page, "task": task, "cause": "history_api"})
+    elif n_series == 0:
+        out.append({"kind": "pm_data", "what": f"{name}: 추이 차트가 비어 있음",
+                    "detail": f"7일 변화는 정상({n_d7}개) — 추이 대상 시장(config.KEY_SERIES)이 모두 끝났을 가능성",
+                    "card": page, "task": task, "cause": "key_series"})
+    return out
+
+
 HISTORY = Path(__file__).resolve().parent / "history.jsonl"   # git 제외 · 주간 보고 재료
 
 
@@ -258,6 +292,9 @@ def main():
         except Exception as e:
             issues.append({"kind": "data", "what": f"데이터 파일 접속 실패: {name}", "detail": str(e)[:150],
                            "card": page, "task": task})
+
+    # ②-c 폴리마켓 내용(날짜는 홈 카드가 보지만, 수집 API 가 바뀌면 날짜는 새로운데 속이 빈다)
+    issues += polymarket_content()
 
     ymd = today.strftime("%Y%m%d")
     try:
