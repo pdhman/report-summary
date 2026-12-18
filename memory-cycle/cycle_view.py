@@ -95,8 +95,6 @@ def render_cycle_view(cv):
         n = r["note"]
         body = ("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in n) + "</ul>"
                 if isinstance(n, list) else f"<p>{esc(n)}</p>")
-        if wc and r.get("area") == wc.get("attach_to"):
-            body += render_wafer_calc(wc)  # 범용 D램 카드: HBM 웨이퍼 배율 계산기
         more = r.get("more") or []
         if more:
             body += (f"<details class='cvmore'><summary>근거 더 보기 ({len(more)})</summary><ul>"
@@ -203,6 +201,7 @@ def render_cycle_view(cv):
         "notes": f"""<section class="cv">
 <h2>항목별 해설 {asof}</h2>
 <div class="cvnotes">{notes}</div>
+{render_wafer_calc(wc)}
 {src}
 </section>""",
         "gap": (f"""<section class="cv">
@@ -331,11 +330,11 @@ def lint(cv):
 
 
 # ---------------------------------------------------------------- HBM 웨이퍼 배율 계산기
-# '범용 D램' 카드 안에 붙는 작은 계산기. HBM 은 같은 용량을 만드는 데 일반 D램보다 웨이퍼가
+# '항목별 해설' 탭 맨 아래(카드 목록 다음)에 붙는 작은 계산기. HBM 은 같은 용량을 만드는 데 일반 D램보다 웨이퍼가
 # 몇 배 더 든다(배율). HBM 웨이퍼 비중·세대·웨이퍼 증설을 바꿔 보며 공급이 얼마나 줄어드는지 본다.
 # 설정은 cycle_view_manual.json 의 wafer_calc(배율·비중 프리셋·기준점·출처). 표준 라이브러리만 쓴다.
 _WCALC_CSS = """<style>
-.wcalc{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--card);font-size:12.5px;color:var(--ink2)}
+.wcalc{margin:14px 0 4px;padding:12px 14px;border:1px dashed var(--line);border-radius:8px;background:var(--card);font-size:12.5px;color:var(--ink2)}
 .wcalc .wt{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--ink)}
 .wcalc .wrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0}
 .wcalc .wk{flex:0 0 108px;color:var(--muted);white-space:nowrap}
@@ -399,7 +398,7 @@ def render_wafer_calc(wc):
     cfg = json.dumps({k: wc[k] for k in ("ratios", "default_share", "default_gen", "baseline")},
                      ensure_ascii=False).replace("</", "<\\/")
     html = f"""<div class="wcalc" id="wcalc">
-<div class="wt">계산해 보기 — HBM이 웨이퍼를 얼마나 먹나</div>
+<div class="wt">계산해 보기 — HBM이 웨이퍼를 얼마나 먹나 <span class="mut">({esc(wc.get("attach_to", ""))})</span></div>
 <div class="mut">전체 웨이퍼를 100으로 놓고, 그중 일부를 HBM에 쓰면 만들 수 있는 D램 용량이 얼마나 줄어드는지 봅니다.</div>
 <div class="wrow"><span class="wk">HBM 세대</span>{gens}</div>
 <div class="wrow"><span class="wk">HBM 웨이퍼 비중</span><input type="range" id="wc-s" min="0" max="60" step="1" aria-label="HBM 웨이퍼 비중"><output id="wc-so"></output></div>

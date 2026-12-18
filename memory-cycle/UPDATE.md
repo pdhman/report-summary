@@ -17,7 +17,7 @@ PC가 꺼져 있어도 클라우드 세션(claude.ai/code, Claude 앱)에서 할
 | `hbm_gap` | 수급 지표 탭 — HBM 수요·공급·Gap·공급/수요 비율 | |
 | `peak_warning.items[]` | HBM 정점 경고 5개 조건 | `met: true/false`, `now`. 충족 개수는 자동 집계. 충족은 아니지만 첫 신호가 나온 조건은 `watch: true`(화면에 '경계', 개수에는 안 셈 — 예: 증권사 가정 변경만 있고 실제 계약가는 그대로일 때). 신호가 사라지면 `watch` 를 지운다 |
 | `lead_times.items[].history[]` | 리드타임 표 | `{date, weeks, source}` 한 줄 추가. 방향은 자동 판정 |
-| `wafer_calc` | 범용 D램 카드 안 'HBM 웨이퍼 배율 계산기' | `ratios`(세대별 배율 `{name,x,label}`)·`presets`(업계 HBM 웨이퍼 비중 추정)·`baseline`(비교 기준)·`source`. 새 배율·비중 추정이 공식 발표되면 숫자만 고친다 |
+| `wafer_calc` | 항목별 해설 탭 맨 아래 'HBM 웨이퍼 배율 계산기' | `ratios`(세대별 배율 `{name,x,label}`)·`presets`(업계 HBM 웨이퍼 비중 추정)·`baseline`(비교 기준)·`source`. 새 배율·비중 추정이 공식 발표되면 숫자만 고친다 |
 | `updates[]` | 최근 반영한 신호 | **맨 위에** 추가. 화면에는 최근 6건, 나머지는 '지난 신호 전체 보기'로 접힘 |
 | `source` | 출처 줄 | 새 종류의 출처를 쓰면 이름 추가 |
 
