@@ -87,12 +87,16 @@ def render_cycle_view(cv):
         f"<td><span class='dots'>{_cv_dots(r['dots'])}</span>{esc(r.get('label', ''))}</td>"
         f"<td>{esc(r.get('direction', ''))}</td></tr>"
         for r in cv["rows"])
+    wc = cv.get("wafer_calc")
+
     def _note(r):
         # note = 보이는 핵심(최대 NOTE_MAX 줄), more = '근거 더 보기'로 접는 세부 근거.
         # what = 그 영역이 무엇인지 한 줄 풀이.
         n = r["note"]
         body = ("<ul>" + "".join(f"<li>{esc(x)}</li>" for x in n) + "</ul>"
                 if isinstance(n, list) else f"<p>{esc(n)}</p>")
+        if wc and r.get("area") == wc.get("attach_to"):
+            body += render_wafer_calc(wc)  # 범용 D램 카드: HBM 웨이퍼 배율 계산기
         more = r.get("more") or []
         if more:
             body += (f"<details class='cvmore'><summary>근거 더 보기 ({len(more)})</summary><ul>"
@@ -299,6 +303,14 @@ def validate(cv):
         for k in ("title", "impact"):
             if k in u:
                 text(u[k], f"{w}.{k}")
+    wc = cv.get("wafer_calc")
+    if wc is not None:
+        errs += validate_wafer_calc(wc)
+        for k in ("source",):
+            if k in wc:
+                text(wc[k], f"wafer_calc.{k}")
+        if wc.get("attach_to") and wc["attach_to"] not in {r.get("area") for r in rows or [] if isinstance(r, dict)}:
+            errs.append(f"wafer_calc.attach_to: '{wc['attach_to']}' 카드가 rows 에 없음")
     return errs
 
 
@@ -316,3 +328,114 @@ def lint(cv):
             warns.append(f"{a}.more: {len(m)}줄 — {MORE_MAX}줄 이내 권장 (오래된 근거는 지우거나 합칠 것,"
                          " 이력은 updates 에 남아 있음)")
     return warns
+
+
+# ---------------------------------------------------------------- HBM 웨이퍼 배율 계산기
+# '범용 D램' 카드 안에 붙는 작은 계산기. HBM 은 같은 용량을 만드는 데 일반 D램보다 웨이퍼가
+# 몇 배 더 든다(배율). HBM 웨이퍼 비중·세대·웨이퍼 증설을 바꿔 보며 공급이 얼마나 줄어드는지 본다.
+# 설정은 cycle_view_manual.json 의 wafer_calc(배율·비중 프리셋·기준점·출처). 표준 라이브러리만 쓴다.
+_WCALC_CSS = """<style>
+.wcalc{margin:10px 0 4px;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:var(--card);font-size:12.5px;color:var(--ink2)}
+.wcalc .wt{font-weight:700;font-size:13px;margin-bottom:2px;color:var(--ink)}
+.wcalc .wrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0}
+.wcalc .wk{flex:0 0 108px;color:var(--muted);white-space:nowrap}
+.wcalc button{font:inherit;font-size:12px;padding:3px 9px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink2);cursor:pointer}
+.wcalc button[aria-pressed=true]{background:var(--link);border-color:var(--link);color:#fff}
+.wcalc input[type=range]{flex:1 1 150px;min-width:120px;accent-color:var(--link)}
+.wcalc output{font-weight:700;min-width:44px;color:var(--ink)}
+.wcalc .wbar{display:flex;height:16px;border-radius:4px;overflow:hidden;border:1px solid var(--line);flex:1 1 200px;min-width:160px;background:var(--card2)}
+.wcalc .wbar span{display:block;height:100%}
+.wcalc .wc{background:#8f9bb0}.wcalc .wh{background:var(--link)}
+.wcalc .wkey{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 3px 0 6px;vertical-align:-1px}
+.wcalc .wres{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px;margin:8px 0 4px}
+.wcalc .wres div{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.wcalc .wres b{display:block;font-size:16px;color:var(--ink)}
+.wcalc .wres small{color:var(--muted)}
+.wcalc .wneg{color:#d03b3b}.wcalc .wpos{color:#0ca30c}
+@media (max-width:560px){.wcalc .wk{flex-basis:100%;margin-top:2px}.wcalc .wk:empty{display:none}}
+</style>"""
+
+_WCALC_JS = r"""<script>(function(){
+var C=__CFG__,el=document.getElementById('wcalc');if(!el)return;
+var q=function(s){return el.querySelector(s)};
+var st={s:C.default_share,x:null,g:0};
+C.ratios.forEach(function(r){if(r.name===C.default_gen)st.x=r.x;});if(st.x===null)st.x=C.ratios[0].x;
+var b0=C.baseline,x0=null;C.ratios.forEach(function(r){if(r.name===b0.gen)x0=r.x;});
+function tot(s,x){return (1-s/100)+(s/100)/x;}
+function pct(v){var t=(v*100).toFixed(1);return (v>0?'+':'')+t+'%';}
+function cls(v){return v<-0.0005?'wneg':(v>0.0005?'wpos':'');}
+function draw(){
+  var s=st.s,x=st.x,g=st.g/100,T=tot(s,x),T0=tot(b0.share,x0);
+  q('#wc-s').value=s;q('#wc-so').textContent=s+'%';q('#wc-g').value=st.g;q('#wc-go').textContent='+'+st.g+'%';
+  el.querySelectorAll('[data-x]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.x===x));});
+  el.querySelectorAll('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.s===s));});
+  q('#wc-w1').style.width=(100-s)+'%';q('#wc-w2').style.width=s+'%';
+  q('#wc-b1').style.width=((1-s/100)/1*100)+'%';q('#wc-b2').style.width=((s/100)/x*100)+'%';
+  var conv=(1+g)*(1-s/100)/(1-b0.share/100)-1, all=(1+g)*T/T0-1, need=(1-b0.share/100)/(1-s/100)-1;
+  q('#wc-r1').innerHTML='<b class="'+cls(T-1)+'">'+(T*100).toFixed(1)+'</b><small>전체 환산 용량 (일반 D램만 만들 때 100 · '+pct(T-1)+')</small>';
+  q('#wc-r2').innerHTML='<b class="'+cls(conv)+'">'+pct(conv)+'</b><small>일반 D램 용량 — 기준 대비</small>';
+  q('#wc-r3').innerHTML='<b class="'+cls(all)+'">'+pct(all)+'</b><small>전체 환산 용량 — 기준 대비</small>';
+  q('#wc-r4').innerHTML='<b>'+(need>0?'+':'')+(need*100).toFixed(1)+'%</b><small>기준만큼 일반 D램을 지키는 데 필요한 웨이퍼 증설</small>';
+  q('#wc-cmp').textContent='같은 '+s+'%라도 세대별 전체 환산 용량: '+C.ratios.map(function(r){return r.name+' '+(tot(s,r.x)*100).toFixed(1);}).join(' · ');
+}
+el.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x)st.x=+b.dataset.x;if(b.dataset.s)st.s=+b.dataset.s;draw();});
+q('#wc-s').addEventListener('input',function(e){st.s=+e.target.value;draw();});
+q('#wc-g').addEventListener('input',function(e){st.g=+e.target.value;draw();});
+draw();
+})();</script>"""
+
+
+def render_wafer_calc(wc):
+    """wafer_calc 설정 → 계산기 HTML(+스타일·스크립트). 설정이 없으면 빈 문자열."""
+    if not wc:
+        return ""
+    gens = "".join(f"<button type='button' data-x='{r['x']}' title='{esc(r.get('label', ''))}'>"
+                   f"{esc(r['name'])} <span class='mut'>×{esc(r.get('label', r['x']))}</span></button>"
+                   for r in wc["ratios"])
+    presets = "".join(f"<button type='button' data-s='{p['share']}'>{esc(p['label'])} {p['share']}%</button>"
+                      for p in wc.get("presets", []))
+    b = wc["baseline"]
+    cfg = json.dumps({k: wc[k] for k in ("ratios", "default_share", "default_gen", "baseline")},
+                     ensure_ascii=False).replace("</", "<\\/")
+    html = f"""<div class="wcalc" id="wcalc">
+<div class="wt">계산해 보기 — HBM이 웨이퍼를 얼마나 먹나</div>
+<div class="mut">전체 웨이퍼를 100으로 놓고, 그중 일부를 HBM에 쓰면 만들 수 있는 D램 용량이 얼마나 줄어드는지 봅니다.</div>
+<div class="wrow"><span class="wk">HBM 세대</span>{gens}</div>
+<div class="wrow"><span class="wk">HBM 웨이퍼 비중</span><input type="range" id="wc-s" min="0" max="60" step="1" aria-label="HBM 웨이퍼 비중"><output id="wc-so"></output></div>
+<div class="wrow"><span class="wk"></span><span class="mut">업계 추정:</span>{presets}</div>
+<div class="wrow"><span class="wk">웨이퍼 증설</span><input type="range" id="wc-g" min="0" max="40" step="1" aria-label="기준 대비 웨이퍼 증설"><output id="wc-go"></output><span class="mut">기준 대비</span></div>
+<div class="wrow"><span class="wk">웨이퍼 배분</span><div class="wbar"><span class="wc" id="wc-w1"></span><span class="wh" id="wc-w2"></span></div></div>
+<div class="wrow"><span class="wk">만든 용량</span><div class="wbar"><span class="wc" id="wc-b1"></span><span class="wh" id="wc-b2"></span></div></div>
+<div class="mut"><span class="wkey wc"></span>일반 D램 <span class="wkey wh"></span>HBM — 아래 막대가 짧아진 만큼이 'HBM이 먹은' 용량입니다.</div>
+<div class="wres"><div id="wc-r1"></div><div id="wc-r2"></div><div id="wc-r3"></div><div id="wc-r4"></div></div>
+<div class="mut" id="wc-cmp"></div>
+<div class="mut" style="margin-top:4px">기준 = {esc(b['label'])}. 공정 미세화·수율·HBM 다이 크기 차이를 뺀 단순 민감도 계산이라 실제 생산량 전망은 아닙니다. {esc(wc.get('source', ''))}</div>
+</div>"""
+    return _WCALC_CSS + html + _WCALC_JS.replace("__CFG__", cfg)
+
+
+def validate_wafer_calc(wc):
+    errs = []
+    if wc is None:
+        return errs
+    rs = wc.get("ratios")
+    if not isinstance(rs, list) or not rs or not all(
+            isinstance(r, dict) and r.get("name") and isinstance(r.get("x"), (int, float)) and r["x"] >= 1
+            for r in rs):
+        errs.append("wafer_calc.ratios: [{name, x(1 이상 숫자)}] 목록이어야 함")
+    names = {r.get("name") for r in rs or [] if isinstance(r, dict)}
+    s = wc.get("default_share")
+    if not isinstance(s, (int, float)) or not 0 <= s <= 60:
+        errs.append("wafer_calc.default_share: 0~60 숫자")
+    if wc.get("default_gen") not in names:
+        errs.append("wafer_calc.default_gen: ratios 의 name 중 하나")
+    b = wc.get("baseline") or {}
+    if b.get("gen") not in names or not isinstance(b.get("share"), (int, float)) or not 0 <= b["share"] < 100:
+        errs.append("wafer_calc.baseline: {gen(ratios 의 name), share(0~99), label}")
+    for i, p in enumerate(wc.get("presets", [])):
+        if not isinstance(p.get("share"), (int, float)) or not 0 <= p["share"] <= 60:
+            errs.append(f"wafer_calc.presets[{i}].share: 0~60 숫자")
+    if not wc.get("attach_to"):
+        errs.append("wafer_calc.attach_to: 붙일 카드의 area 이름")
+    return errs
