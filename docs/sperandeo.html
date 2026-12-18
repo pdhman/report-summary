@@ -79,9 +79,10 @@
 <p class="note">
 빅터 스페란데오(「전설의 프로 트레이더 빅 2」)의 추세선 · 1-2-3 규칙 · 2B 규칙을 그대로 코드로 옮겨 찾은 결과입니다.<br>
 <b>추세선</b> 기간 내 최저점(A)에서 최고점 이전의 저점(B)으로, 중간의 어떤 봉도 가로지르지 않게 그은 선<br>
-<b>1-2-3 완성</b> ① 추세선 돌파 ② 전고(저)점 재시험 실패 ③ 직전 저(고)점 돌파가 모두 충족<br>
+<b>1-2-3 완성</b> ① 추세선 돌파 ② 바닥(천장) 확인 ③ 직전 고(저)점 돌파가 모두 충족<br>
 <b>2B</b> 신고점(신저점)을 찍고 이전 고점(저점) 안쪽으로 되돌아와 마감 — 가장 빠른 신호<br>
-<b>② 재시험 실패</b> ①+② 충족 · <b>②+③</b> 추세선은 아직 · <b>① 추세선 돌파</b> 첫 경고(추세 전환 여부는 아직 모름)<br>
+<b>② 바닥 확인</b> 이전 저점을 다시 시험했지만 깨지 않고 반등(①+② 충족) · <b>② 천장 확인</b> 이전 고점을 다시 시험했지만 넘지 못하고 반락<br>
+<b>②+③</b> 추세선은 아직 · <b>① 추세선 돌파</b> 첫 경고(추세 전환 여부는 아직 모름)<br>
 <b>NEW</b> 기준일(맨 위 날짜)에 처음 난 신호 — 목록 맨 위로 올립니다<br>
 <b>무효 기준</b> 이 가격을 넘으면(상승 전환은 아래로, 하락 전환은 위로) 신호가 틀린 것으로 봅니다<br>
 차트: 실선 = 추세선(○ = 기준점 A·B) · 점선 = 전고/전저점 · 파선 = 직전 반락 저점/반등 고점<br>
@@ -150,7 +151,8 @@ function _tgTheme(){
 <script>
 (function(){
   var D = window.SPERANDEO; if(!D) return;
-  var KIND = {P3:'1-2-3 완성', '2B':'2B', P2:'② 재시험 실패', P23:'②+③', P1:'① 추세선 돌파'};
+  var KIND = {P3:'1-2-3 완성', '2B':'2B', P2:'② 바닥·천장 확인', P23:'②+③', P1:'① 추세선 돌파'};
+  function kindKo(k, side){ return k === 'P2' ? (side === 'bot' ? '② 바닥 확인' : '② 천장 확인') : KIND[k]; }
   var DOW = '일월화수목금토';
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function fp(v){ return Math.abs(v) >= 100 ? Math.round(v).toLocaleString('ko-KR') : v.toFixed(2); }
@@ -187,7 +189,7 @@ function _tgTheme(){
             '<th>무효 기준</th><th>거리</th><th>거래대금</th></tr>';
     rs.forEach(function(r){
       var nm = (r.ch ? '<a href="#' + side + r.code + '">' + esc(r.name) + '</a>' : esc(r.name)) + (isNew(r) ? NEWTAG : '');
-      html += '<tr><td>' + nm + '</td><td>' + KIND[r.kind] + '</td><td>' + md(r.sig) + '</td><td>' + fp(r.close) +
+      html += '<tr><td>' + nm + '</td><td>' + kindKo(r.kind, side) + '</td><td>' + md(r.sig) + '</td><td>' + fp(r.close) +
               '</td><td>' + pct(r.wk) + '</td><td>' + fp(r.stop) + '</td><td>' +
               Math.abs((r.stop / r.close - 1) * 100).toFixed(1) + '%</td><td>' + r.tv.toLocaleString('ko-KR') + '억</td></tr>';
     });
@@ -196,7 +198,7 @@ function _tgTheme(){
       if(!r.ch) return;
       var id = side + r.code; charts[id] = r;
       html += '<div class="chartcard" id="' + id + '"><span class="nm">' + esc(r.name) + '</span><span class="code">' +
-              r.code + '</span><span class="pill ' + side + '">' + KIND[r.kind] + '</span>' + (isNew(r) ? NEWTAG : '') +
+              r.code + '</span><span class="pill ' + side + '">' + kindKo(r.kind, side) + '</span>' + (isNew(r) ? NEWTAG : '') +
               '<div class="d">신호일 ' + md(r.sig) + ' · ' + esc(r.desc) + '</div>' +
               '<div class="d">종가 ' + fp(r.close) + ' · ' + CHG + ' ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
               '<canvas data-id="' + id + '"></canvas></div>';
@@ -230,7 +232,7 @@ function _tgTheme(){
             '<tr><th>종목</th><th>신호</th><th>기준일 종가</th><th>현재</th><th>등락</th><th>무효 기준</th><th>상태</th></tr>';
       w.items.slice().sort(function(a, b){ return a.side === b.side ? b.ret - a.ret : (a.side < b.side ? -1 : 1); })
         .forEach(function(x){
-          th += '<tr><td>' + esc(x.name) + '</td><td>' + (x.side === 'bot' ? '상승 ' : '하락 ') + KIND[x.kind] + '</td><td>' +
+          th += '<tr><td>' + esc(x.name) + '</td><td>' + (x.side === 'bot' ? '상승 ' : '하락 ') + kindKo(x.kind, x.side) + '</td><td>' +
                 fp(x.close) + '</td><td>' + fp(x.now) + '</td><td>' + pct(x.ret) + '</td><td>' + fp(x.stop) + '</td><td>' +
                 (x.hit ? '무효' : '유효') + '</td></tr>';
         });
