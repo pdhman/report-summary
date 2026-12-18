@@ -42,6 +42,21 @@
   .pill { display:inline-block; padding:1px 9px; border-radius:10px; color:#fff; font-size:12px; margin-left:6px;
     vertical-align:1px; }
   .pill.bot { background:#1b7f3b; } .pill.top { background:#b3261e; }
+  .sidetabs { display:flex; gap:8px; flex-wrap:wrap; margin:28px 0 12px; position:sticky; top:0; z-index:5;
+    padding:8px 0; background:var(--bg); }
+  .stb { font:inherit; font-size:14.5px; font-weight:700; padding:9px 18px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--line); background:var(--panel); color:var(--muted); }
+  .stb b { margin-left:4px; } .stb .nw { color:var(--tool); font-size:12px; margin-left:6px; }
+  .stb:hover { border-color:var(--tool); color:var(--ink); }
+  .stb.on.bot { background:#1b7f3b; border-color:#1b7f3b; color:#fff; }
+  .stb.on.top { background:#b3261e; border-color:#b3261e; color:#fff; }
+  .stb.on .nw { color:#fff; opacity:.9; }
+  @media (max-width:640px) { .sidetabs { flex-wrap:nowrap; gap:6px; }
+    .stb { flex:1 1 0; min-width:0; padding:8px 6px; font-size:13px; white-space:nowrap; }
+    .stb .nw { font-size:11px; margin-left:3px; } }
+  .card.pick { cursor:pointer; transition:border-color .15s; } .card.pick:hover { border-color:var(--tool); }
+  .card.pick.on.bot { border-color:#1b7f3b; box-shadow:inset 0 -3px 0 #1b7f3b; }
+  .card.pick.on.top { border-color:#b3261e; box-shadow:inset 0 -3px 0 #b3261e; }
   .new { display:inline-block; padding:0 6px; margin-left:6px; border-radius:6px; font-size:10.5px; font-weight:800;
     letter-spacing:.03em; color:#fff; background:var(--tool); vertical-align:1px; }
   .card .k .nw { color:var(--tool); font-weight:700; margin-left:6px; }
@@ -176,15 +191,18 @@ function _tgTheme(){
       newT = D.rows.filter(function(r){ return r.side === 'top' && isNew(r); }).length;
   function newK(n){ return n ? '<span class="nw">오늘 +' + n + '</span>' : ''; }
   document.getElementById('cards').innerHTML =
-    '<div class="card"><div class="k">상승 전환' + newK(newB) + '</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
-    '<div class="card"><div class="k">하락 전환' + newK(newT) + '</div><div class="v" style="color:var(--bear)">' + nt + '</div></div>' +
+    '<div class="card pick bot" data-side="bot"><div class="k">상승 전환' + newK(newB) + '</div><div class="v" style="color:var(--bull)">' + nb + '</div></div>' +
+    '<div class="card pick top" data-side="top"><div class="k">하락 전환' + newK(newT) + '</div><div class="v" style="color:var(--bear)">' + nt + '</div></div>' +
     '<div class="card"><div class="k">후보군</div><div class="v">' + D.n_codes.toLocaleString('ko-KR') + '</div></div>';
 
-  var charts = {}, html = '';
+  // 상승 전환 · 하락 전환은 탭으로 하나씩 보여 준다(2026-12-18: 하락 전환이 너무 아래라 보기 힘들다는 요청).
+  var charts = {}, html = '<div class="sidetabs" id="sidetabs">' +
+    '<button class="stb bot" data-side="bot">🟢 상승 전환<b>' + nb + '</b>' + newK(newB) + '</button>' +
+    '<button class="stb top" data-side="top">🔴 하락 전환<b>' + nt + '</b>' + newK(newT) + '</button></div>';
   [['bot', '🟢 상승 전환'], ['top', '🔴 하락 전환']].forEach(function(g){
     var side = g[0], rs = D.rows.filter(function(r){ return r.side === side; });
-    html += '<h2>' + g[1] + ' — ' + rs.length + '건</h2>';
-    if(!rs.length){ html += '<p class="muted">이 기간에는 없습니다.</p>'; return; }
+    html += '<div class="sidepane" data-side="' + side + '">';
+    if(!rs.length){ html += '<p class="muted">이 기간에는 없습니다.</p></div>'; return; }
     html += '<div class="tablewrap"><table><tr><th>종목</th><th>신호</th><th>신호일</th><th>종가</th><th>' + CHG + '</th>' +
             '<th>무효 기준</th><th>거리</th><th>거래대금</th></tr>';
     rs.forEach(function(r){
@@ -203,6 +221,7 @@ function _tgTheme(){
               '<div class="d">종가 ' + fp(r.close) + ' · ' + CHG + ' ' + pct(r.wk) + ' · 거래대금 ' + r.tv.toLocaleString('ko-KR') + '억</div>' +
               '<canvas data-id="' + id + '"></canvas></div>';
     });
+    html += '</div>';
   });
   document.getElementById('lists').innerHTML = html;
 
@@ -247,6 +266,7 @@ function _tgTheme(){
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
   function draw(cv){
+    if(!cv.clientWidth) return;                       // 숨은 탭 — 보일 때 그린다
     var r = charts[cv.dataset.id], c = r.ch, n = c.c.length, top = r.side === 'top';
     var cs = getComputedStyle(document.documentElement);
     var col = function(k){ return cs.getPropertyValue(k).trim(); };
@@ -320,6 +340,32 @@ function _tgTheme(){
     cvs.forEach(function(cv){ io.observe(cv); });
   } else { cvs.forEach(draw); }
   function redraw(){ cvs.forEach(function(cv){ if(cv._drawn) draw(cv); }); }
+
+  function showSide(side, scroll){
+    document.querySelectorAll('.sidepane').forEach(function(p){ p.style.display = p.dataset.side === side ? '' : 'none'; });
+    document.querySelectorAll('.stb, .card.pick').forEach(function(b){ b.classList.toggle('on', b.dataset.side === side); });
+    try { sessionStorage.setItem('sperandeo-side', side); } catch(e) {}
+    // 방금 보이게 된 차트 중 화면 근처 것만 그린다(나머지는 스크롤할 때 IntersectionObserver 가 그린다)
+    cvs.forEach(function(cv){
+      if(cv._drawn || !cv.clientWidth) return;
+      var r = cv.getBoundingClientRect();
+      if(r.top < innerHeight + 400 && r.bottom > -400) draw(cv);
+    });
+    if(scroll){ var t = document.getElementById('sidetabs'); if(t) t.scrollIntoView({ block:'start' }); }
+  }
+  document.querySelectorAll('.stb').forEach(function(b){ b.addEventListener('click', function(){ showSide(b.dataset.side, false); }); });
+  document.querySelectorAll('.card.pick').forEach(function(b){ b.addEventListener('click', function(){ showSide(b.dataset.side, true); }); });
+  // 종목 링크(#top005930 등)로 들어오거나 주소의 # 만 바뀌어도 그 방향 탭을 열고 그 종목으로 이동
+  function route(first){
+    var h = location.hash.slice(1), side = null;
+    if(/^(top|bot)\w+$/.test(h)) side = h.slice(0, 3);
+    else if(first){ try { side = sessionStorage.getItem('sperandeo-side'); } catch(e) {} }
+    if(side !== 'top' && side !== 'bot'){ if(!first) return; side = 'bot'; }
+    showSide(side, false);
+    if(/^(top|bot)\w+$/.test(h)){ var el = document.getElementById(h); if(el) el.scrollIntoView(); }
+  }
+  window.addEventListener('hashchange', function(){ route(false); });
+  route(true);
   var tm; window.addEventListener('resize', function(){ clearTimeout(tm); tm = setTimeout(redraw, 150); });
   new MutationObserver(redraw).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
   if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
