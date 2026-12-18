@@ -56,6 +56,10 @@ def _get(url: str, params: dict | None = None, retries: int = 3):
                 if r.status_code == 429:
                     time.sleep(2 * (i + 1))
                     continue
+                if 400 <= r.status_code < 500:
+                    # 404·410(폐지) 등 요청 자체가 틀린 경우는 재시도해도 같다 → 즉시 포기
+                    log.warning("GET %s → HTTP %s (재시도 안 함): %s", url, r.status_code, r.text[:200])
+                    break
                 r.raise_for_status()
                 STATS["direct"] += 1
                 return r.json()
@@ -217,20 +221,33 @@ def event_markets(ev: dict) -> list[Market]:
 # ─────────────────────────────────────────────
 def fetch_price_history(token_id: str, interval: str = "1w", fidelity_min: int = 60) -> list[tuple[int, float]]:
     """
-    /prices-history : interval ∈ {1h, 6h, 1d, 1w, 1m, max}, fidelity=분 단위 해상도
-    신호용은 1주일치 60분봉(168개), 추이 차트용은 max + 1440(일봉).
+    Data API v2 /prices-history (2026-12-11 CLOB /prices-history 폐지 → 410 Gone 으로 이전).
+      token_id + interval ∈ {1h, 6h, 1d, 1w, 1m, max} + bucket_seconds(60~86400, 1w 는 ≥300, max·1m 은 ≥600)
+      응답 {"data":[{"timestamp": 초, "price": 0.82, "resolution_seconds": 3600}, ...], "pagination": {...}}
+      마지막 점은 resolution_seconds=0 인 현재 틱일 수 있다(구간 경계 밖).
+    신호용은 1주일치 60분봉, 추이 차트용은 max + 1440분(일봉 86400초).
     """
-    data = _get(f"{C.CLOB_API}/prices-history",
-                {"market": token_id, "interval": interval, "fidelity": fidelity_min})
-    if not data or not isinstance(data, dict):
-        return []
-    hist = data.get("history", [])
-    out = []
-    for h in hist:
-        try:
-            out.append((int(h["t"]), float(h["p"])))
-        except (KeyError, TypeError, ValueError):
-            continue
+    floor = 300 if interval == "1w" else 600 if interval in ("max", "1m") else 60
+    bucket = min(max(int(fidelity_min * 60), floor), 86400)
+    params = {"token_id": token_id, "interval": interval, "bucket_seconds": bucket}
+    out: list[tuple[int, float]] = []
+    for _ in range(10):                                  # 페이지(최대 1만 점)마다 cursor 로 이어 받기
+        data = _get(f"{C.DATA_API}/v2/prices-history", params)
+        if not data or not isinstance(data, dict):
+            break
+        for h in data.get("data") or []:
+            try:
+                t = int(float(h["timestamp"]))
+                if t > 10**12:                           # 밀리초로 오는 경우 방어
+                    t //= 1000
+                out.append((t, float(h["price"])))
+            except (KeyError, TypeError, ValueError):
+                continue
+        pg = data.get("pagination") or {}
+        if not pg.get("has_more") or not pg.get("next_cursor"):
+            break
+        params = {**params, "cursor": pg["next_cursor"]}
+    out.sort()
     return out
 
 

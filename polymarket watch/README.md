@@ -27,7 +27,7 @@ pip install -r requirements.txt
 cd "polymarket watch"
 python main.py run --dry            # 히스토리·알림 상태 저장 없이 HTML 만 (프록시 경유 ~6분)
 python main.py run                  # 1회 실행 → docs/polymarket.html + JSON 갱신
-python main.py run --max-history 12 # CLOB 히스토리 호출을 12개로 제한 (빠른 점검)
+python main.py run --max-history 12 # 가격 히스토리 호출을 12개로 제한 (빠른 점검)
 python main.py loop --every 60      # 60분마다 반복
 ```
 
@@ -43,7 +43,7 @@ python main.py loop --every 60      # 60분마다 반복
 | 파일 | 역할 |
 |---|---|
 | `config.py` | API/프록시, 태그, **GROUPS(선별 정규식·극성)**, KEY_SERIES(추이 차트), 유동성·알림 기준, 자산 기대방향 |
-| `polymarket_client.py` | Gamma(태그별 이벤트) / CLOB(히스토리) 호출, 451 → 프록시 폴백, 구간 라벨 파서 |
+| `polymarket_client.py` | Gamma(태그별 이벤트) / Data API v2(가격 히스토리, 2026-12 CLOB 이력 폐지로 이전) 호출, 451 → 프록시 폴백, 구간 라벨 파서 |
 | `selector.py` | 이벤트 분류 → kind(binary/dist/ladder) 판정 → 시장 극성·구간값, 마감 지난 시장 제외 |
 | `signals.py` | ΔP(1H/6H/24H/7D), logit Z-score, 유동성 등급, persistence (히스토리 없으면 Gamma 변화값으로 lite) |
 | `cross_asset.py` | yfinance 24h 변화 vs 기대방향 채점, Divergence Type |
@@ -61,7 +61,7 @@ python main.py loop --every 60      # 60분마다 반복
 3. 이벤트 종류: 시장 1개 = **binary**, negRisk(상호배타 구간) = **dist**, 그 외 = **ladder**(날짜·임계값 사다리).
 4. dist 는 구간 라벨을 숫자로 파싱해 **내재 기대값 μ** 를 계산하고, μ 위/아래 구간에 ±극성(× ev_sign)을 준다.
    binary/ladder 는 질문 키워드 규칙(polarity)으로 극성 부여. 극성 0 이면 레짐·Cross-asset 집계에서 제외(표시만).
-5. CLOB 1주 60분봉은 거래량 상위 `MAX_SIGNAL_HISTORY`(70)개만 받고(프록시 제한), 나머지는 Gamma 의 1h/24h 변화로 lite 신호.
+5. 1주 60분봉(Data API v2 `/v2/prices-history`)은 거래량 상위 `MAX_SIGNAL_HISTORY`(70)개만 받고(프록시 제한), 나머지는 Gamma 의 1h/24h 변화로 lite 신호.
 
 ## PMSS 계산
 
