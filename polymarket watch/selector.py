@@ -193,8 +193,9 @@ def select_events() -> list[Event]:
         spec = C.GROUPS[g]
         ranked = sorted(by_group[g], key=lambda e: -e.volume24h)
         # pin: 거래량이 적어도 항상 포함할 핵심 이벤트를 먼저 채우고, 나머지는 거래량순
-        pins = spec.get("pin") or []
-        pinned = [e for e in ranked if _match_any(pins, e.slug.lower())] if pins else []
+        # + 추이 차트(KEY_SERIES) 대상 이벤트도 자동 핀 — 거래량이 적어 상한에서 빠지면 차트가 빈다
+        pins = (spec.get("pin") or []) + [ev_pat for ev_pat, _, _ in C.KEY_SERIES]
+        pinned = [e for e in ranked if _match_any(pins, e.slug.lower())]
         rest = [e for e in ranked if e not in pinned]
         evs = (pinned + rest)[: max(spec["max_events"], len(pinned))]
         out.extend(evs)

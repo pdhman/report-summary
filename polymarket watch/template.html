@@ -268,15 +268,19 @@ function renderTiles(){
     tiles.push({label:esc(fomc.title.replace('?','')),value:`${esc(fomc.top.label)} <small>${pct(fomc.top.prob)}</small>`,
       delta:`내재 변화 <b>${fomc.mean>0?'+':''}${fmt(fomc.mean,0)}bp</b> ${fomc.mean_d24!=null?'('+dv(fomc.mean_d24,1,'bp')+' · 24h)':''}`});
   }
-  const cuts=findEv(e=>/^how-many-fed-rate-cuts-in-2026/.test(e.slug));
+  const Y=DATA.focus_year||new Date().getFullYear();
+  const cuts=findEv(e=>e.slug.startsWith('how-many-fed-rate-cuts-in-'+Y));
   if(cuts&&cuts.mean!=null){
-    tiles.push({label:'2026년 연준 인하 횟수 (내재 기대)',value:`${fmt(cuts.mean,2)}<small>회</small>`,
+    tiles.push({label:Y+'년 연준 인하 횟수 (내재 기대)',value:`${fmt(cuts.mean,2)}<small>회</small>`,
       delta:`최유력 ${esc(cuts.top.label)} ${pct(cuts.top.prob)} · 24h ${dv(cuts.mean_d24,2,'회')}`});
   }
-  const hike=findEv(e=>/^fed-rate-hike-in-2026/.test(e.slug));
-  if(hike){const m=hike.markets[0];tiles.push({label:'2026년 내 연준 금리 인상',value:pct(m.prob),delta:`24h ${dp(m.d24)} · 7일 ${dp(m.d7)}`});}
-  const rec=findEv(e=>/^us-recession-by-end-of-2026/.test(e.slug));
-  if(rec){const m=rec.markets[0];tiles.push({label:'2026년 미국 경기침체',value:pct(m.prob),delta:`24h ${dp(m.d24)} · 7일 ${dp(m.d7)}`});}
+  const hikes=findEv(e=>e.slug.startsWith('how-many-fed-rate-hikes-in-'+Y));
+  if(hikes&&hikes.mean!=null){
+    tiles.push({label:Y+'년 연준 인상 횟수 (내재 기대)',value:`${fmt(hikes.mean,2)}<small>회</small>`,
+      delta:`최유력 ${esc(hikes.top.label)} ${pct(hikes.top.prob)} · 24h ${dv(hikes.mean_d24,2,'회')}`});
+  }
+  const rec=findEv(e=>e.slug.startsWith('us-recession-by-end-of-'+Y));
+  if(rec){const m=rec.markets[0];tiles.push({label:Y+'년 미국 경기침체',value:pct(m.prob),delta:`24h ${dp(m.d24)} · 7일 ${dp(m.d7)}`});}
   const bub=findEv(e=>/^ai-bubble-burst/.test(e.slug));
   if(bub&&bub.markets.length){const m=bub.markets[bub.markets.length-1];
     tiles.push({label:'AI 버블 붕괴 ('+esc(m.label||'')+'까지)',value:pct(m.prob),delta:`24h ${dp(m.d24)} · 7일 ${dp(m.d7)}`+
@@ -494,13 +498,15 @@ function renderTrend(){
   const host=document.getElementById('trend'); host.innerHTML='';
   const S=(DATA.series||[]).map(s=>({name:s.name,dates:s.dates,values:s.values.map(v=>v*100)}));
   const byName=re=>S.filter(s=>re.test(s.name));
+  const Y=DATA.focus_year||new Date().getFullYear();
+  const fomc=byName(/FOMC/), months=[...new Set(fomc.map(s=>s.name.split(' ')[0]))];
   const cards=[
-    {title:'FOMC 결정 확률 (9월·10월)',note:'동결 · 25bp 인상 · 25bp 인하 — 확률(%)',series:byName(/FOMC/)},
-    {title:'2026년 연준 경로',note:'연내 인상 · 인하 0회 확률(%)',series:byName(/2026년 (내 연준|인하)/)},
-    {title:'미국 경기침체 (2026)',note:'확률(%)',series:byName(/침체/)},
-    {title:'지정학 — 이란·호르무즈',note:'정상화·핵합의·침공 확률(%)',series:byName(/호르무즈|핵합의|이란/)},
+    {title:'FOMC 결정 확률 ('+months.join('·')+')',note:'동결 · 25bp 인상 — 확률(%)',series:fomc},
+    {title:Y+'년 연준 경로',note:'연간 인상 0회 · 인하 0회 확률(%)',series:byName(/\d{4}년 (인상|인하)/)},
+    {title:'미국 경기침체 ('+Y+')',note:'확률(%)',series:byName(/침체/)},
+    {title:'지정학 — 이란·호르무즈',note:'봉쇄 해제·합의·침공 확률(%)',series:byName(/호르무즈|핵합의|이란/)},
     {title:'지정학 — 대만·우크라이나',note:'확률(%)',series:byName(/대만|러-우/)},
-    {title:'AI · 빅테크',note:'AI 버블 붕괴 · 주 데이터센터 모라토리엄 · 엔비디아 시총 1위 확률(%)',series:byName(/AI 버블|모라토리엄|엔비디아/)},
+    {title:'AI · 빅테크',note:'AI 기업 디폴트 · 엔비디아 시총 확률(%)',series:byName(/AI 버블|모라토리엄|엔비디아|디폴트/)},
     {title:'엔비디아 — 젠슨 황 복귀',note:'공식 직책(CEO·이사·고문 등) 복귀 확률(%) — 2026-11-12 사임 이후',series:byName(/젠슨 황/)},
   ].filter(c=>c.series.length);
   cards.forEach((c,i)=>{host.insertAdjacentHTML('beforeend',`<div class="card"><h3>${esc(c.title)}</h3><p class="meta">${esc(c.note)}</p><div id="tr-${i}"></div></div>`);});

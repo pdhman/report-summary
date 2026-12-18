@@ -38,8 +38,19 @@ TAGS = ["economy", "fed-rates", "macro-indicators", "Global-Rates", "inflation",
         # AI · 반도체 정책 (2026-11 추가): 데이터센터 규제·AI 버블·빅테크 시총
         "ai", "ai-regulation", "compute", "ai-bubble", "big-tech"]
 EVENTS_PER_TAG = 100
+# 화면의 '올해' 기준 연도(타일·추이 차트 제목). 해가 바뀌면 이 값과 KEY_SERIES 를 함께 바꾼다.
+#   2026-12-18: 2026년 시장이 대부분 결판나 2027 로 전환(1월 초 자가 점검 'key_series' 경보 예방)
+FOCUS_YEAR = 2027
+
 # 자동선별(태그)이 놓친 이벤트 slug 를 직접 등록
 MANUAL_EVENTS: list[str] = [
+    # 2027 추이 차트용 (2026-12-18 추가) — 거래량이 적어 태그 상한에서 빠질 수 있는 것
+    "how-many-fed-rate-hikes-in-2027",
+    "will-china-invade-taiwan-by-december-31-2027",
+    "which-ai-companies-default-before-2028",
+    "nvidia-market-cap-above-4t-end-of-2027",
+    "will-the-us-invade-iran-byptptpt",
+    "us-iran-hormuz-agreement-byptptpt-20260803235957575",
     # 엔비디아 리더십 (2026-11-19 추가) — 젠슨 황 사임(11/12) 이후
     "jensen-huang-rejoins-nvidia-byptptpt",
     "next-ceo-of-nvidia",
@@ -66,12 +77,13 @@ GLOBAL_EXCLUDE = (r"parlay|combo|temperature|emmy|oscar|nobel|net-worth|2nd-larg
 GROUPS = {
     "FED": {
         "title": "연준 금리 경로", "icon": "🏛️", "axis": "easing", "importance": 10,
-        "desc": "FOMC 회의별 결정 확률 분포 · 2026년 인하 횟수 · 인상 시점",
+        "desc": f"FOMC 회의별 결정 확률 분포 · {FOCUS_YEAR}년 인상·인하 횟수 · 인상 시점",
         "include": [r"^fed-decision-in-", r"^how-many-fed-rate-(cuts|hikes)", r"^fed-rate-(hike|cut)-by",
                     r"^fed-rate-(hike|cut)-in-", r"^fed-emergency-rate-cut", r"^what-will-fed-rate-hit",
                     r"^how-many-dissent-at-the-.*fed", r"warsh-out-as-fed-chair", r"fire-warsh"],
         "exclude": [r"^fed-decisions-"],
         "max_events": 10,
+        "pin": [rf"^how-many-fed-rate-(cuts|hikes)-in-{FOCUS_YEAR}"],
         "polarity": [(r"decrease|cut|lower|ease", +1), (r"increase|hike|raise", -1)],
         "ev_sign": [(r"how-many-fed-rate-cuts", +1), (r"how-many-fed-rate-hikes", -1),
                     (r"fed-decision-in", -1), (r"what-will-fed-rate-hit", -1), (r"dissent", 0)],
@@ -122,19 +134,19 @@ GROUPS = {
         "title": "AI · 반도체 정책", "icon": "🤖", "axis": "risk", "importance": 7,
         "desc": "데이터센터 모라토리엄(가동·신설 중지 법안) · AI 버블 · AI 인프라 신용 · 반도체 수출 통제 · 빅테크 시총 — 확률↑ 가 리스크↑(+) / 완화(−)",
         "include": [r"data-center-moratorium", r"ai-bubble", r"coreweave-(announces-bankruptcy|downgraded)",
-                    r"openai-announces-bankruptcy", r"nvidias-market-cap", r"^largest-company-end-of-",
+                    r"openai-announces-bankruptcy", r"which-ai-companies-default", r"nvidias?-market-cap", r"^largest-company-end-of-",
                     r"^gpu-rental-prices-(h100|b200)-end-of-20\d\d-20", r"ai-safety-bill|federal-ai-framework|ai-frontier",
                     r"(semiconductor|chip)s?-(tariff|export)|export-control|chip-export|nvidia-china|chips?-ban"],
         "exclude": [r"released|release|arena|hle-|gpt-|gemini|outage|ipo|valuation|raise|lead-bank|app-store|"
                     r"starship|in-space|agi|millennium|sandbox|hypothesis|higher-strikes|kevin-oleary|hochul"],
         "max_events": 16,
         # 거래량이 적어도 항상 보여줄 핵심 시장 (거래량순 상한보다 먼저 채움)
-        "pin": [r"data-center-moratorium", r"ai-bubble-burst", r"coreweave", r"nvidias-market-cap",
+        "pin": [r"data-center-moratorium", r"ai-bubble-burst", r"coreweave", r"nvidias?-market-cap", r"which-ai-companies-default",
                 r"^largest-company-end-of-", r"ai-safety-bill", r"export-control|chip-export|chips?-ban"],
         "polarity": [(r"pace the ai frontier", 0),
-                     (r"moratorium|bubble burst|bankruptcy|downgraded|ban|restrict|export control|safety bill|tariff", +1)],
+                     (r"moratorium|bubble burst|bankruptcy|default|downgraded|ban|restrict|export control|safety bill|tariff", +1)],
         # 분포형: 엔비디아 시총이 클수록 리스크↓(−1). GPU 임대료·최대 기업은 표시만(0)
-        "ev_sign": [(r"nvidias-market-cap", -1), (r".", 0)],
+        "ev_sign": [(r"nvidias?-market-cap", -1), (r".", 0)],
     },
     "NVDA_LEAD": {
         "title": "엔비디아 리더십", "icon": "👔", "axis": "none", "importance": 6,
@@ -194,24 +206,24 @@ GROUP_ORDER = list(GROUPS)
 # 장기(일봉, interval=max) 히스토리를 받아 추이 차트를 그리는 핵심 시장.
 # (이벤트 slug 정규식, 시장 라벨/질문 정규식, 표시 이름). 첫 매치 시장 하나만.
 KEY_SERIES = [
-    (r"^fed-decision-in-september", r"^no change", "9월 FOMC 동결"),
-    (r"^fed-decision-in-september", r"^25 bps increase", "9월 FOMC 25bp 인상"),
-    (r"^fed-decision-in-september", r"^25 bps decrease", "9월 FOMC 25bp 인하"),
-    (r"^fed-decision-in-october", r"^no change", "10월 FOMC 동결"),
-    (r"^fed-rate-hike-in-2026", r".", "2026년 내 연준 인상"),
-    (r"^how-many-fed-rate-cuts-in-2026", r"^0 ", "2026년 인하 0회"),
-    (r"^us-recession-by-end-of-2026", r".", "2026년 미국 침체"),
-    (r"^strait-of-hormuz-traffic-returns-to-normal-by-december", r".", "호르무즈 정상화(12월까지)"),
-    (r"^will-the-us-invade-iran", r".", "미국의 이란 침공(2026)"),
-    (r"^us-iran-final-nuclear-deal", r"december", "미-이란 핵합의(12월까지)"),
-    (r"^will-china-invade-taiwan-before-2027", r".", "중국의 대만 침공(2026)"),
-    (r"^russia-x-ukraine-ceasefire-by", r"december", "러-우 휴전(12월까지)"),
-    (r"^ai-bubble-burst", r"june", "AI 버블 붕괴(2027년 6월까지)"),
-    (r"^ai-bubble-burst", r"december", "AI 버블 붕괴(연내)"),
-    (r"^will-any-state-enact-a-data-center-moratorium", r".", "주 데이터센터 모라토리엄(연내)"),
-    (r"^largest-company-end-of-december", r"^nvidia", "엔비디아 세계 시총 1위(연말)"),
-    (r"^jensen-huang-rejoins-nvidia", r"december 31, 2026", "젠슨 황 복귀(연내)"),
-    (r"^jensen-huang-rejoins-nvidia", r"december 31, 2027", "젠슨 황 복귀(2027년 말까지)"),
+    # 2026-12-18 2027 시장으로 교체(이전: 9·10월 FOMC, 2026년 인하·인상·침체, 이란 침공·대만 침공 2026,
+    #   AI 버블·모라토리엄 연내, 젠슨 황 복귀 — 결판났거나 12/31 종료)
+    (r"^fed-decision-in-january", r"^no change", "1월 FOMC 동결"),
+    (r"^fed-decision-in-january", r"^25 bps increase", "1월 FOMC 25bp 인상"),
+    (r"^fed-decision-in-march", r"^no change", "3월 FOMC 동결"),
+    (r"^fed-decision-in-march", r"^25 bps increase", "3월 FOMC 25bp 인상"),
+    (rf"^how-many-fed-rate-hikes-in-{FOCUS_YEAR}", r"^0$", f"{FOCUS_YEAR}년 인상 0회"),
+    (rf"^how-many-fed-rate-cuts-in-{FOCUS_YEAR}", r"^0$", f"{FOCUS_YEAR}년 인하 0회"),
+    (rf"^us-recession-by-end-of-{FOCUS_YEAR}", r".", f"{FOCUS_YEAR}년 미국 침체"),
+    (r"^us-announces-end-of-iranian-blockade", r"june 30, 2027", "이란 봉쇄 해제(27년 6월까지)"),
+    (r"^us-iran-hormuz-agreement", r"december 31, 2027", "미-이란 호르무즈 합의(27년 말까지)"),
+    (r"^will-the-us-invade-iran-by", r"december 31, 2027", "미국의 이란 침공(27년 말까지)"),
+    (r"^will-china-invade-taiwan-by-december-31-2027", r".", "중국의 대만 침공(27년 말까지)"),
+    (r"^russia-x-ukraine-ceasefire-by", r"december 31, 2027", "러-우 휴전(27년 말까지)"),
+    (r"^which-ai-companies-default", r"^coreweave", "코어위브 디폴트(27년 말까지)"),
+    (r"^which-ai-companies-default", r"^openai", "OpenAI 디폴트(27년 말까지)"),
+    (r"^nvidia-market-cap-above-4t-end-of-2027", r".", "엔비디아 시총 4조$ 이상(27년 말)"),
+    (r"^largest-company-end-of-december-2027", r"^nvidia", "엔비디아 세계 시총 1위(27년 말)"),
 ]
 
 # ─────────────────────────────────────────────
