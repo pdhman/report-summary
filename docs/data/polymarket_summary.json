@@ -1,5 +1,5 @@
 {
- "date": "2026-12-21 03:35",
+ "date": "2026-12-21 07:33",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,31 +9,31 @@
   "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.845,
-   "d24": 0.025
+   "prob": 0.855,
+   "d24": 0.03
   },
-  "mean": 21.042,
-  "mean_d24": 0.177,
+  "mean": 21.289,
+  "mean_d24": 0.478,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.0125,
-  "d24": 0.0,
+  "prob": 0.0135,
+  "d24": 0.001,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
  },
  "top_signal": {
-  "q": "25 bps increase · Will the Fed increase interest rates by 25 bps after the January 2027 meeting?",
-  "pmss": 52.8,
-  "band": "Watch",
+  "q": "Will the Iranian regime fall by June 30, 2027?",
+  "pmss": 63.0,
+  "band": "Interest",
   "d24": 0.025,
-  "prob": 0.845
+  "prob": 0.1
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 52.8
+  "top_pmss": 63.0
  },
- "alerts": 0,
- "n_markets": 577,
+ "alerts": 1,
+ "n_markets": 578,
  "source": "direct"
 }
