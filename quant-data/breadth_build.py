@@ -715,8 +715,8 @@ def build_interp(d: pd.DataFrame, comp: pd.DataFrame, signals: dict) -> list:
     off = len(d) - len(recent)
     g = lambda col, frame=d: frame[col].to_numpy(dtype=float) if col in frame.columns else None  # noqa: E731
     ks, T = g("kospi_close"), comp["overall"].reindex(d.index).to_numpy(dtype=float)
-    FG, TR, SP, LV, VOL = (comp[c].reindex(d.index).to_numpy(dtype=float)
-                           for c in ("fg", "trend", "spec", "lev", "vol"))
+    FG, TR, SP, LV, VOL, MOP = (comp[c].reindex(d.index).to_numpy(dtype=float)
+                                for c in ("fg", "trend", "spec", "lev", "vol", "mom"))
     MO, CONC = g("ew_mom"), g("top10_share")
     ADV, DEC, NH, NL, MA200, MA50 = (g(c) for c in ("all_adv", "all_dec", "all_nh", "all_nl", "all_ma200", "all_ma50"))
     flags = signals.get("flags", {})
@@ -815,8 +815,31 @@ def build_interp(d: pd.DataFrame, comp: pd.DataFrame, signals: dict) -> list:
         elif ok(fg) and t - fg >= 25:
             icon, main = "🧱", f"내부는 뜨거운데 심리는 차갑습니다(공포탐욕 {fg:.0f})."
             sub = "의심 속의 상승(wall of worry) — 역사적으로 지속성이 좋은 편."
+        elif t < 40 and ok(tr) and tr >= 60:
+            # 회복 초기(2026-12-21 사용자 요청): 체온은 40 미만이지만 폭(추세)은 이미 넓은 경우.
+            # 예전엔 '차가움: 폭이 좁고…'로 나가 폭에 대해 사실과 다른 문장이었다.
+            # 과거 표본이 적어(체온<40·20일 +15 이상은 2026-08-18 한 번) 강세 신호로 쓰지 않고 상태만 설명한다.
+            cold = [n for n, v in (("투기 열기", sp), ("모멘텀", MOP[i])) if ok(v) and v < 40]
+            lev_txt = (f" 빚 없이 오르고 있습니다(레버리지 {lv:.0f})." if ok(lv) and lv < 40
+                       else f" 레버리지는 {lv:.0f}입니다." if ok(lv) else "")
+            vol_hi = ok(VOL[i]) and VOL[i] >= 60
+            if cold:
+                last = cold[-1][-1]
+                josa = "이" if (0xAC00 <= ord(last) <= 0xD7A3 and (ord(last) - 0xAC00) % 28) else "가"
+                cold_txt = f" {'·'.join(cold)}{josa} 아직 식어 있어"
+            else:
+                cold_txt = " 변동성이 아직 높아" if vol_hi else " 아직"
+            tch_r = round(tch) if tch is not None else None
+            tch_part = f", 20일간 {'+' if tch_r > 0 else ''}{tch_r}" if tch_r is not None else ""
+            icon, main = "🌱", (f"회복 초기: 폭은 넓어졌고({tr:.0f}){lev_txt}"
+                               f"{cold_txt} 체온은 낮습니다({t:.0f}{tch_part}).")
+            sub = ("과열 없는 회복의 모습" + (" (변동성은 아직 높은 편)" if cold and vol_hi else "")
+                   + " — 체온이 40을 넘고 200일선 위 비율이 30%를 넘어서는지가 확인 포인트. "
+                   "기록이 짧아 매수 신호로 검증된 패턴은 아님.")
         elif t < 40:
-            icon, main = "❄️", "차가움: 폭이 좁고 열기가 없습니다." + (" 최근 급락의 여파." if r20 is not None and r20 < -8 else "")
+            narrow = ok(tr) and tr < 40
+            icon, main = "❄️", ("차가움: 폭이 좁고 열기가 없습니다." if narrow else "차가움: 시장에 열기가 없습니다.") + \
+                (" 최근 급락의 여파." if r20 is not None and r20 < -8 else "")
             sub = "지수 방향과 별개로 시장 체력이 약한 상태 — 반등이 와도 폭이 넓어지는지 확인 필요."
         else:
             icon, main = "➖", "중립: 뚜렷한 극단 신호가 없습니다."
