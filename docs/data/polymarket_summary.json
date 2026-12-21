@@ -1,5 +1,5 @@
 {
- "date": "2026-12-21 11:18",
+ "date": "2026-12-21 11:33",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -17,9 +17,10 @@
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.0135,
-  "d24": 0.001,
-  "url": "https://polymarket.com/event/us-recession-by-end-of-2026"
+  "prob": 0.305,
+  "d24": -0.005,
+  "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
+  "year": 2027
  },
  "top_signal": {
   "q": "25 bps decrease · Will the Fed decrease interest rates by 25 bps after the June 2027 meeting?",
@@ -34,6 +35,6 @@
   "top_pmss": 61.2
  },
  "alerts": 2,
- "n_markets": 562,
+ "n_markets": 560,
  "source": "direct"
 }
