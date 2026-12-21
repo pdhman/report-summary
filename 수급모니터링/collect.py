@@ -212,11 +212,17 @@ _FUT_COLMAP = {
 }
 
 
-def fetch_flows_hantu_futures(start_date, label):
+def fetch_flows_hantu_futures(start_date, label, trading_today=None):
     import requests as rq
     now = datetime.now()
     if now.weekday() >= 5 or (now.hour, now.minute) < (15, 45):
         logging.info("%s: 당일 누적 TR 이라 장 마감(15:45) 전·주말엔 수집하지 않음", label)
+        return {}
+    # 평일 휴장일(명절·성탄 등)엔 이 TR 이 직전 거래일 값을 그대로 돌려줘 오늘 날짜로
+    # 잘못 찍힌다(2026-09-25 추석에 9/23 값으로 보이는 행이 기록됨). 코스피 현물에
+    # 오늘 거래일 행이 있을 때만 기록한다.
+    if trading_today is False:
+        logging.info("%s: 오늘은 현물 거래일 행이 없어(휴장일) 선물 수급을 기록하지 않음", label)
         return {}
     cfg = _hantu_cfg()
     tok = _hantu_token(cfg)
@@ -249,7 +255,7 @@ def fetch_flows_hantu_futures(start_date, label):
     return {today: vals} if today >= start_date else {}
 
 
-def fetch_flows(sosok, start_date, label):
+def fetch_flows(sosok, start_date, label, trading_today=None):
     """start_date까지 수급 수집 — 코스피/코스닥·선물은 한투 API, 실패 시 구형 페이지."""
     if sosok in _HANTU_ISCD:
         try:
@@ -257,7 +263,7 @@ def fetch_flows(sosok, start_date, label):
         except Exception as e:
             logging.warning("%s 한투 수급 실패(%s) — 구형 페이지 폴백", label, e)
     if sosok == "03":
-        return fetch_flows_hantu_futures(start_date, label)
+        return fetch_flows_hantu_futures(start_date, label, trading_today)
     bizdate = datetime.now().strftime("%Y%m%d")
     out = {}
     for page in range(1, MAX_PAGES + 1):
@@ -382,8 +388,10 @@ def build_excel(flow_dfs, index_dfs):
         else:
             df["close"] = None
             df["change_pct"] = None
+        # 연초 누적(YTD): 해가 바뀌면 0 부터 다시 쌓는다(2026-12-21, 전체 합산 버그 수정).
+        yr = pd.to_datetime(df["date"]).dt.year
         for c in ["individual", "foreign", "inst_total"]:
-            df[f"cum_{c}"] = df[c].cumsum()
+            df[f"cum_{c}"] = df.groupby(yr)[c].cumsum()
 
         idx_name = {"KOSPI": "코스피", "KOSDAQ": "코스닥", "KPI200": "K200"}[icode]
         headers = (
@@ -436,7 +444,7 @@ def build_excel(flow_dfs, index_dfs):
         ("단위", "순매수 금액, 억원 (지수 종가 제외)"),
         ("출처", "네이버 금융 투자자별 매매동향 (finance.naver.com)"),
         ("수집 시작일", BACKFILL_START.strftime("%Y-%m-%d")),
-        ("누적 컬럼", "수집 시작일부터의 연초 누적 순매수 (YTD)"),
+        ("누적 컬럼", "그해 첫 거래일부터의 연초 누적 순매수 (YTD, 해마다 0 부터 다시)"),
         ("마지막 갱신", datetime.now().strftime("%Y-%m-%d %H:%M")),
         ("주의", "이 파일은 collect.py 가 매일 자동 재생성 — 직접 편집 금지"),
         ("색상", "빨강 = 순매수(+), 파랑 = 순매도(-)"),
@@ -494,8 +502,11 @@ def main():
             start = BACKFILL_START
         else:
             start = max(old["date"]) - timedelta(days=14)  # 최근 잠정치 갱신
+        trading_today = None
+        if mkey == "futures" and "kospi" in flow_dfs and not flow_dfs["kospi"].empty:
+            trading_today = date.today() in set(flow_dfs["kospi"]["date"])
         try:
-            new_rows = fetch_flows(sosok, start, mname)
+            new_rows = fetch_flows(sosok, start, mname, trading_today)
         except Exception as e:  # noqa: BLE001
             # 2026-09-18: finance.naver 구형 선물 수급 페이지가 410(Gone)으로 종료되며
             # 예외 하나에 코스피·코스닥까지 저장되지 않았다. 한 시장이 실패해도

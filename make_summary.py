@@ -292,6 +292,10 @@ def card_flows():
         f.write(data_js)
 
     fut = last_row("futures.csv")
+    # 선물 수집이 실패한 날엔 선물 최신 행이 하루 이상 늦다 — 다른 날짜 수급이 한 카드에
+    # 섞이지 않게 날짜가 같을 때만 선물을 보여준다(2026-12-21).
+    if fut and fut["date"] != k["date"]:
+        fut = None
     return {
         "date": k["date"],
         "indiv": int(k["individual"]),
@@ -661,7 +665,7 @@ def build():
                      f'{_pdiff(fomc["top"].get("d24"))}</span></div>')
         rec = c.get("recession")
         if rec:
-            body += (f'<div class="krow"><span class="k-name">2026 미국 침체</span>'
+            body += (f'<div class="krow"><span class="k-name">{rec.get("year", 2026)} 미국 침체</span>'
                      f'<span class="k-val">{rec["prob"]*100:.0f}%{_pdiff(rec.get("d24"))}</span></div>')
         ts = c.get("top_signal")
         if ts:

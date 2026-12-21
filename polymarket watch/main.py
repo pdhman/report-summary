@@ -267,9 +267,10 @@ def _summary(data: dict, rows: list[dict]) -> dict:
             if fomc is None and e["slug"].startswith("fed-decision-in-") and e["kind"] == "dist":
                 fomc = {"title": e["title"], "top": e.get("top"), "mean": e.get("mean"),
                         "mean_d24": e.get("mean_d24"), "url": e["url"]}
-            if rec is None and e["slug"].startswith("us-recession-by-end-of-2026"):
+            # 홈 카드 '미국 침체'는 FOCUS_YEAR 시장을 따른다(2026-12-21, 2026 고정 → 연도 전환 대비)
+            if rec is None and e["slug"].startswith(f"us-recession-by-end-of-{C.FOCUS_YEAR}"):
                 m = e["markets"][0]
-                rec = {"prob": m["prob"], "d24": m["d24"], "url": e["url"]}
+                rec = {"prob": m["prob"], "d24": m["d24"], "url": e["url"], "year": C.FOCUS_YEAR}
     top = max(rows, key=lambda r: r["pmss"]) if rows else None
     return {
         "date": data["generated_at"][:16],
