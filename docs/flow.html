@@ -117,7 +117,7 @@
 <div class="card">
   <h2>누적 순매수 <span class="sub" id="cumSub"></span></h2>
   <button id="btnOverlay" class="ctl on">지수 겹쳐보기</button>
-  <div class="sub" id="cumDesc">연초(1/2)부터 누적, 억원</div>
+  <div class="sub" id="cumDesc">올해 첫 거래일부터 누적, 억원</div>
   <div class="legend">
     <span><i style="background:var(--s-indiv)"></i>개인</span>
     <span><i style="background:var(--s-forgn)"></i>외국인</span>
@@ -151,7 +151,8 @@
 <script>
 const D = window.FLOW_DATA;
 const MARKETS = [["kospi","코스피"],["kosdaq","코스닥"],["futures","선물"]];
-const PERIODS = [["20","최근 20일"],["60","최근 60일"],["all","전체(연초~)"]];
+// 2026-12-21: '올해'(연초 누적)와 '전체'(수집 시작일부터)를 분리 — 해가 바뀌면 연초 누적이 0 부터 다시 시작
+const PERIODS = [["20","최근 20일"],["60","최근 60일"],["ytd","올해(연초~)"],["all","전체"]];
 // 선물은 계약 단위(2026-09-18 확인: 네이버 구형·한투 모두 계약), 현물은 억원
 const UNIT  = () => state.market === "futures" ? "계약" : "억";
 const UNITL = () => state.market === "futures" ? "계약" : "억원";
@@ -163,7 +164,7 @@ const SERIES3 = [
 const DETAIL_KR = { fin_invest:"금융투자", insurance:"보험", invest_trust:"투신(사모)",
   bank:"은행", other_fin:"기타금융", pension:"연기금등", other_corp:"기타법인" };
 
-let state = { market: "kospi", period: "all", table: false, overlay: true };
+let state = { market: "kospi", period: "ytd", table: false, overlay: true };
 
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const signColor = v => v > 0 ? css("--div-buy") : v < 0 ? css("--div-sell") : null;
@@ -272,8 +273,9 @@ function drawCumulative(m, lo, hi){
   const dates = m.dates.slice(lo, hi);
   // 기간 필터 적용 시 구간 시작을 0으로 리베이스해서 기간 내 수급을 비교
   const series = SERIES3.map(s => ({ ...s, cum: cumsum(m[s.key].slice(lo, hi)) }));
-  document.getElementById("cumDesc").textContent = state.period === "all"
-    ? "연초(1/2)부터 누적, " + UNITL()
+  document.getElementById("cumDesc").textContent =
+    state.period === "ytd" ? `${m.dates[lo].slice(0,4)}년 첫 거래일(${mmdd(m.dates[lo])})부터 누적, ${UNITL()}`
+    : state.period === "all" ? `수집 시작일(${m.dates[0]})부터 누적, ${UNITL()}`
     : `최근 ${state.period}거래일 누적 (기간 시작 = 0), ${UNITL()}`;
   const all = series.flatMap(s => s.cum);
   const yMin = Math.min(0, ...all), yMax = Math.max(0, ...all);
@@ -390,7 +392,7 @@ function drawDaily(m, lo, hi){
 function drawTiles(m, lo){
   const li = m.dates.length - 1;
   const dt = mmdd(m.dates[li]);
-  const cumLabel = state.period === "all" ? "연초누적" : `${state.period}일누적`;
+  const cumLabel = state.period === "ytd" ? "연초누적" : state.period === "all" ? "전체누적" : `${state.period}일누적`;
   const box = document.getElementById("tiles");
   box.innerHTML = "";
   for (const s of SERIES3){
@@ -429,10 +431,21 @@ function drawTable(m){
 }
 
 /* ---------- main ---------- */
+// 기간 시작 인덱스: ytd = 마지막 거래일과 같은 해의 첫 거래일
+function periodStart(m, period){
+  const n = m.dates.length;
+  if (period === "all") return 0;
+  if (period === "ytd"){
+    const y = m.dates[n-1].slice(0,4);
+    const i = m.dates.findIndex(d => d.slice(0,4) === y);
+    return i < 0 ? 0 : i;
+  }
+  return Math.max(0, n - +period);
+}
 function render(){
   const m = D.markets[state.market];
   const n = m.dates.length;
-  const lo = state.period === "all" ? 0 : Math.max(0, n - +state.period);
+  const lo = periodStart(m, state.period);
   document.getElementById("metaInfo").textContent =
     `최근 거래일 ${m.dates[n-1]} · 갱신 ${D.generated} · 단위 ${UNITL()}`;
   document.querySelectorAll(".unitL").forEach(e => e.textContent = UNITL());
