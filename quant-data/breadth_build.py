@@ -841,6 +841,34 @@ def build_interp(d: pd.DataFrame, comp: pd.DataFrame, signals: dict) -> list:
             icon, main = "❄️", ("차가움: 폭이 좁고 열기가 없습니다." if narrow else "차가움: 시장에 열기가 없습니다.") + \
                 (" 최근 급락의 여파." if r20 is not None and r20 < -8 else "")
             sub = "지수 방향과 별개로 시장 체력이 약한 상태 — 반등이 와도 폭이 넓어지는지 확인 필요."
+        elif tch is not None and abs(tch) >= 15:
+            # 중립대(40~60) 방향 표시(2026-12-21 사용자 요청): 20일간 ±15점 이상 움직였으면
+            # '중립' 대신 데워지는 중/식는 중 + 가장 크게 움직인 성분을 적는다.
+            moves = []
+            for nm, arr, sgn in (("폭", TR, 1), ("투기 열기", SP, 1), ("레버리지", LV, 1),
+                                 ("변동성 진정", VOL, -1), ("모멘텀", MOP, 1)):
+                c = chg(arr)
+                if c is not None:
+                    moves.append((nm, sgn * c))
+            warm = tch > 0
+            drv = (max(moves, key=lambda x: x[1]) if warm else min(moves, key=lambda x: x[1])) if moves else None
+            drv_txt, josa = "", "이"
+            if drv and abs(drv[1]) >= 5:
+                nm, v = drv
+                if nm == "변동성 진정" and v < 0:      # 식는 쪽에선 '변동성 확대(+x)'가 읽기 쉽다
+                    nm, v = "변동성 확대", -v
+                last = nm[-1]
+                josa = "이" if (0xAC00 <= ord(last) <= 0xD7A3 and (ord(last) - 0xAC00) % 28) else "가"
+                drv_txt = f" 주로 {nm}({_sgn(v, 0)})"
+            tch_r = round(tch)
+            if warm:
+                icon, main = "🌤️", f"데워지는 중: 체온이 20일간 +{tch_r}점 올라 {t:.0f}입니다.{drv_txt + josa + ' 이끌었습니다.' if drv_txt else ''}"
+                sub = ("중립 구간에서 온기가 올라오는 중 — 60을 넘어 상승 국면으로 이어지는지, "
+                       "투기·레버리지까지 같이 달아오르는지(과열 연료)가 다음 확인 포인트.")
+            else:
+                icon, main = "🍂", f"식는 중: 체온이 20일간 {tch_r}점 내려 {t:.0f}입니다.{drv_txt + josa + ' 끌어내렸습니다.' if drv_txt else ''}"
+                sub = ("중립 구간에서 열기가 빠지는 중 — 40 아래(차가움)로 내려가며 폭까지 좁아지는지 확인. "
+                       "투기·레버리지만 빠지는 거라면 과열 해소일 수도 있음.")
         else:
             icon, main = "➖", "중립: 뚜렷한 극단 신호가 없습니다."
             sub = f"추세(폭) {_f(tr)} · 투기 {_f(sp)} · 레버리지 {_f(lv)} — 서브 게이지의 방향 변화를 지켜볼 구간."
