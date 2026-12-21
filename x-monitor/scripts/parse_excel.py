@@ -2,7 +2,8 @@
 """엑셀 팔로잉 리스트 → accounts.json 변환.
 
 엑셀에서 O/OO/OOO 표시를 바꾼 뒤 재실행하면 모니터링 대상이 갱신된다.
-기본으로 '카카오톡 받은 파일' 폴더에서 가장 최신 X_팔로잉_리스트*.xlsx 를 찾는다.
+기본으로 x-monitor/ 폴더와 '카카오톡 받은 파일' 폴더에서 가장 최신(수정 시각) X_팔로잉_리스트*.xlsx 를 찾는다.
+(2026-12부터 기준 파일은 x-monitor/X_팔로잉_리스트_YYMM.xlsx — 카카오톡 폴더의 옛 7.19판으로 되돌아가지 않게 둘 다 본다.)
 사용: python parse_excel.py [엑셀경로]
 """
 import glob
@@ -17,10 +18,16 @@ CATS = ["단기 트레이딩", "중기 트레이딩", "중장기 가치투자", 
         "원자재", "퀀트/퀀트적 통계", "기술적분석", "계절성"]
 
 
+HERE_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
 def latest_excel():
-    files = glob.glob(os.path.join(DEFAULT_DIR, "X_팔로잉_리스트*.xlsx"))
+    files = []
+    for d in (HERE_DIR, DEFAULT_DIR):
+        files += [f for f in glob.glob(os.path.join(d, "X_팔로잉_리스트*.xlsx"))
+                  if not os.path.basename(f).startswith("~$")]
     if not files:
-        sys.exit(f"엑셀 파일을 찾을 수 없습니다: {DEFAULT_DIR}")
+        sys.exit(f"엑셀 파일을 찾을 수 없습니다: {HERE_DIR}, {DEFAULT_DIR}")
     return max(files, key=os.path.getmtime)
 
 

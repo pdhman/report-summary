@@ -112,6 +112,14 @@ DOM 스크롤보다 **압도적으로 빠르고, 잘린 글의 전문까지 한 
 6. **필터링** — `time > last_run` 이고 `accounts.json` 핸들 목록에 있는 글만 남긴다
    (인용·대화 상대는 리스트 밖 계정일 수 있다). 핸들은 대소문자 무시 비교 후
    `accounts.json` 표기로 정규화. url 기준 중복 제거.
+   - **핸들 목록(H)과 ★★ 목록(G2)은 매 실행마다 `accounts.json` 에서 새로 만든다.**
+     지난 실행의 JS 를 복사해 쓰면 새로 추가된 계정이 걸러져 빠진다. 수집 전에
+     `python -c "import json;a=json.load(open('x-monitor/accounts.json',encoding='utf-8'))['accounts'];print(json.dumps([x['handle'] for x in a]));print(json.dumps([x['handle'] for x in a if x['grade']==2]))"`
+     로 두 배열을 뽑아 JS 에 그대로 넣는다.
+   - **계정 수 확인**: 2026-12-21 부터 71계정(★★ 9 + ★ 62, 신규 30계정은 몇 주 관찰 후 등급 조정 예정).
+     계정이 늘어 하루 글 수가 늘었으므로 안전 상한을 평일 `pages<25`, 주말·연휴 뒤 `pages<50` 으로 둔다
+     (종료는 원래대로 최상위 글 최소 시각 ≤ last_run 기준 — 상한에 걸려 멈추면 구간 누락이니 로그로 확인).
+   - 수집 결과의 계정 수(`accts`)가 평소보다 크게 적으면 H 배열이 옛 목록인지부터 의심한다.
 
 > `lists/statuses.json`(v1.1)은 404로 사멸했다. GraphQL만 유효하다.
 
@@ -289,3 +297,11 @@ window.__P.length
 사용자가 엑셀(O/OO/OOO 표시)을 바꿨다고 하면:
 `python x-monitor/scripts/parse_excel.py` 재실행 → `accounts.json` 갱신 →
 추가/제거된 계정을 X 리스트 멤버에도 반영.
+- 기준 엑셀은 `x-monitor/X_팔로잉_리스트_YYMM.xlsx`(git 제외, 2026-12 기준 `_2612`). parse_excel.py 는
+  x-monitor/ 와 카카오톡 받은 파일 폴더 중 가장 최근 수정 파일을 쓴다 — 결과의 `source` 가 의도한 파일인지 확인.
+- X 리스트 멤버 추가: 프로필 `[data-testid="userActions"]`(⋯) → 메뉴 `href="/i/lists/add_member"` →
+  대화상자의 '모니터링' `listCell` 체크 → '저장'. 비공개 계정은 이 메뉴가 없으니 제거는
+  `x.com/i/lists/<id>/members` 대화상자(스크롤 컨테이너를 스크롤)에서 해당 행의 '삭제' 버튼으로 한다.
+- 끝나면 GraphQL `ListMembers` 로 리스트 멤버를 받아 `accounts.json` 핸들과 집합이 같은지 확인한다.
+- 바뀐 `accounts.json`·`dashboard/data.js`(build_dashboard.py 재실행)는 커밋한다. docs/ 의 게시 페이지는
+  다음 정기 실행의 make_summary.py 가 새 계정 목록으로 다시 만든다.
