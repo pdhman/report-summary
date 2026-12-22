@@ -90,6 +90,12 @@ $p = Start-Process -FilePath $py -ArgumentList "-u `"$script`"" `
 # 에러 로그가 비어있으면 삭제
 if ((Test-Path $err) -and ((Get-Item $err).Length -eq 0)) { Remove-Item $err }
 
+# 한투 키 오류(종료코드 3, 2026-12-22~): 텔레그램 알림은 스크립트가 이미 보냄 → 지난 리포트 재게시 없이 종료
+if ($p.ExitCode -eq 3) {
+    "[kis] 한투 접속 실패(종료코드 3) - 리포트 생성·게시 생략" | Out-File $out -Append -Encoding utf8
+    exit 3
+}
+
 # --- 보고서(HTML) 생성 및 브라우저로 열기 ---
 & cmd /c "`"$py`" enrich_fundamentals.py >> `"$out`" 2>&1"
 & cmd /c "`"$py`" make_report.py >> `"$out`" 2>&1"
