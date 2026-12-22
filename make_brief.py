@@ -17,6 +17,7 @@ import markdown as md
 import site_nav
 import market_gaze
 import market_close
+import market_debate
 import format_brief
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -72,7 +73,8 @@ _SHARED_STYLE = """
 """
 
 
-# ---- 본문 안 탭: 👁 시장의 시선 / 📰 오늘의 뉴스 / 📝 마감시황 (2026-09-22, 마감시황 2026-10-21) ----
+# ---- 본문 안 탭: 👁 시장의 시선 / 📰 오늘의 뉴스 / 💬 토론 / 📝 마감시황
+#      (2026-09-22, 마감시황 2026-10-21, 토론 2026-12-22) ----
 # 홈 카드는 둘을 합쳐 보여주고(오늘의 뉴스 · 시장의 시선), 눌러서 들어온 이 페이지에서
 # 탭으로 나눈다. 허브는 날짜마다 같은 패널을 반복해 담으므로 패널을 id 로 묶을 수 없다
 # — #view 의 data-tab 하나만 바꾸고 CSS 가 그날 보이는 패널에서 골라 숨긴다.
@@ -80,6 +82,8 @@ _TABS = ('<nav class="tabs" role="tablist" aria-label="브리핑 섹션">'
          '<button role="tab" data-tab="gaze" aria-selected="true">👁 시장의 시선</button>'
          '<button role="tab" data-tab="brief" aria-selected="false" tabindex="-1">'
          '📰 오늘의 뉴스</button>'
+         '<button role="tab" data-tab="debate" aria-selected="false" tabindex="-1">'
+         '💬 토론</button>'
          '<button role="tab" data-tab="close" aria-selected="false" tabindex="-1">'
          '📝 마감시황</button></nav>')
 
@@ -90,15 +94,18 @@ _TAB_CSS = """<style>
   .tabs button:hover { color:var(--ink); }
   .tabs button[aria-selected="true"] { color:var(--ink); font-weight:700; border-bottom-color:var(--accent); }
   .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; border-radius:4px; }
-  #view[data-tab="gaze"] .pane-brief, #view[data-tab="gaze"] .pane-close { display:none; }
-  #view[data-tab="brief"] .pane-gaze, #view[data-tab="brief"] .pane-close { display:none; }
-  #view[data-tab="close"] .pane-gaze, #view[data-tab="close"] .pane-brief { display:none; }
+  #view[data-tab="gaze"] .pane:not(.pane-gaze), #view[data-tab="brief"] .pane:not(.pane-brief),
+  #view[data-tab="debate"] .pane:not(.pane-debate), #view[data-tab="close"] .pane:not(.pane-close) { display:none; }
   .pane-gaze .gaze { margin-bottom:0; }
   @media (max-width:820px) { .tabs button { padding:10px 9px 8px; font-size:13.5px; } }
+  /* 탭이 4개라 좁은 휴대폰에서는 두 줄로 넘어간다 — 한 줄로 두고 넘치면 옆으로 민다 (2026-12-22) */
+  @media (max-width:480px) { .tabs { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    .tabs::-webkit-scrollbar { display:none; }
+    .tabs button { padding:10px 6px 8px; font-size:13px; } }
 </style>
 <noscript><style>/* 탭 전환이 안 되므로 전부 펼친다 */
   .tabs { display:none; }
-  #view[data-tab] .pane-gaze, #view[data-tab] .pane-brief, #view[data-tab] .pane-close { display:block !important; }
+  #view[data-tab] .pane { display:block !important; }
 </style></noscript>"""
 
 # 날짜 전환(HUB_JS)이 주소의 #YYYYMMDD 를 쓰므로 탭은 해시를 건드리지 않는다.
@@ -125,8 +132,8 @@ _TAB_JS = """<script>
 </script>"""
 
 
-def _page(pretty, gaze_html, brief_html, close_html):
-    """날짜별 페이지 본문: 시선 패널 + 뉴스 패널 + 마감시황 패널.
+def _page(pretty, gaze_html, brief_html, close_html, debate_html):
+    """날짜별 페이지 본문: 시선 패널 + 뉴스 패널 + 토론 패널 + 마감시황 패널.
 
     탭 바는 허브(briefs.html)에만 둔다 — 날짜별 페이지에 넣으면 허브가 날짜마다
     탭 바를 하나씩 담게 된다. 이 파일을 직접 열면 두 패널이 이어서 보인다.
@@ -142,6 +149,7 @@ def _page(pretty, gaze_html, brief_html, close_html):
     {brief_html}
     <footer><p class="muted">본 뉴스 브리핑은 AI로 생성한 참고 자료이며 투자 권유가 아닙니다.</p></footer>
   </div>
+  {debate_html}
   {close_html}
 </div>"""
 
@@ -184,7 +192,7 @@ def _wrap(title, body):
     return ("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{title}</title></head><body>{body}"
-            f"{site_nav.nav_html('brief')}{_SHARED_STYLE}{market_gaze.GAZE_CSS}"
+            f"{site_nav.nav_html('brief')}{_SHARED_STYLE}{market_gaze.GAZE_CSS}{market_debate.DEBATE_CSS}"
             f"{site_nav.NAV_CSS}</body></html>")
 
 
@@ -199,6 +207,8 @@ def build():
     gaze_days = sorted(gazes)
     # 마감시황 요약(docs/data/close/)도 같은 페이지의 세 번째 탭이다 (2026-10-21).
     closes = market_close.load_all()
+    # AI 토론(docs/data/debate/)은 네 번째 탭이다 (2026-12-22). 없는 날은 안내문만 나온다.
+    debates = market_debate.load_all()
 
     def gaze_pane(pretty):
         if pretty not in gazes:
@@ -210,6 +220,9 @@ def build():
 
     def close_pane(pretty):
         return market_close.pane_html(pretty, closes[pretty]) if pretty in closes else market_close.empty_pane()
+
+    def debate_pane(pretty):
+        return market_debate.pane_html(pretty, debates[pretty]) if pretty in debates else market_debate.empty_pane()
 
     briefs = []
     for f in files:
@@ -225,7 +238,7 @@ def build():
         body_html = md.markdown(text, extensions=["extra", "sane_lists", "nl2br"])
         pretty = f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"
         page = _page(pretty, gaze_pane(pretty), f'<article class="prose">{body_html}</article>',
-                     close_pane(pretty))
+                     close_pane(pretty), debate_pane(pretty))
         os.makedirs(OUT_DIR, exist_ok=True)
         with open(os.path.join(OUT_DIR, f"brief_{ymd}.html"), "w", encoding="utf-8") as fh:
             fh.write(_wrap(f"뉴스 브리핑 {pretty}", page))
@@ -233,7 +246,7 @@ def build():
 
     # 시선(08:30)·마감시황(16:45)은 자동, 브리핑은 수동 게시라 시선·마감만 먼저 나온 날이 있다. 그날도
     # 페이지를 만들어 허브 최신 날짜가 어긋나지 않게 한다(브리핑이 올라오면 위 루프가 덮어쓴다).
-    for pretty in sorted(set(gaze_days) | set(closes)):
+    for pretty in sorted(set(gaze_days) | set(closes) | set(debates)):
         ymd = pretty.replace("-", "")
         if ymd in briefs:
             continue
@@ -249,7 +262,7 @@ def build():
             if m and "아직 게시되지 않았습니다" not in m.group(1):
                 brief_html = m.group(1)
                 print(f"[시황] {pretty} 원본 md 없음 — 기존 페이지의 브리핑 본문 유지")
-        page = _page(pretty, gaze_pane(pretty), brief_html, close_pane(pretty))
+        page = _page(pretty, gaze_pane(pretty), brief_html, close_pane(pretty), debate_pane(pretty))
         os.makedirs(OUT_DIR, exist_ok=True)
         with open(os.path.join(OUT_DIR, f"brief_{ymd}.html"), "w", encoding="utf-8") as fh:
             fh.write(_wrap(f"뉴스 브리핑 {pretty}", page))
@@ -264,7 +277,7 @@ def build():
     site_nav.build_hub(
         os.path.join(OUT_DIR, "briefs.html"), "뉴스 브리핑", "brief",
         "brief_*.html", r"brief_(\d{8})\.html$",
-        fallback_style=_SHARED_STYLE + market_gaze.GAZE_CSS,   # 허브는 날짜별 페이지의 CSS 를 가져오지 않는다
+        fallback_style=_SHARED_STYLE + market_gaze.GAZE_CSS + market_debate.DEBATE_CSS,   # 허브는 날짜별 페이지의 CSS 를 가져오지 않는다
         tabs=_TABS, view_attr=' data-tab="gaze"', extra=_TAB_CSS + _TAB_JS,
     )
     print(f"[시황] 생성 완료: {len(briefs)}건 (최신 {briefs[0]})")

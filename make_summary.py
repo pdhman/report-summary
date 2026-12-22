@@ -478,6 +478,17 @@ def build():
                            "오늘의 뉴스 · 시장의 시선" if g else "오늘의 뉴스",
                            c["date"] if c else g["date"], body))
 
+    # AI 토론(market_debate): 뉴스 탭의 '💬 토론' 으로 바로 간다 (2026-12-22)
+    db = None
+    try:
+        import market_debate
+        db = market_debate.latest()
+    except Exception as e:
+        print(f"[요약] AI 토론 카드 실패: {e}")
+    if db:
+        cards.append(_card("briefs.html?tab=debate", "💬", "AI 토론", db["date"],
+                           market_debate.card_body(db)))
+
     # X 모니터링 ↔ 상승여력 TOP 3 자리 교환 (2026-09-21 사용자 요청)
     c = None
     try:
@@ -806,6 +817,8 @@ def build():
 </style>""" + site_nav.NAV_CSS
     if g:
         body_html += market_gaze.GAZE_CSS
+    if db:
+        body_html += market_debate.DEBATE_CSS
 
     os.makedirs(OUT_DIR, exist_ok=True)
     full = ("<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
