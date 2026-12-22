@@ -4,11 +4,11 @@
   "title": "수출은 3배 넘게 늘었는데, 외국인은 왜 12일째 팔까",
   "question": "반도체, 수출 숫자를 믿어도 될까?",
   "personas": {
-    "harin": {"name": "하린", "role": "질문자", "desc": "모순을 짚어 질문을 던집니다", "side": "right", "color": "#b07cd8"},
-    "doyun": {"name": "도윤", "role": "실적 담당", "desc": "매출·이익·수출 숫자를 봅니다", "side": "left", "color": "#4f8ef7"},
-    "seojin": {"name": "서진", "role": "수급 담당", "desc": "돈이 어디서 나와 어디로 가는지 봅니다", "side": "left", "color": "#2fa87a"},
-    "minjae": {"name": "민재", "role": "가격 담당", "desc": "주가 위치와 시장 체력을 봅니다", "side": "left", "color": "#e0a030"},
-    "yuna": {"name": "유나", "role": "정책·금리 담당", "desc": "규제·금리·환율을 봅니다", "side": "left", "color": "#e06a6a"}
+    "harin": {"avatar": "harin", "name": "하린", "role": "질문자", "desc": "모순을 짚어 질문을 던집니다", "side": "right", "color": "#b07cd8"},
+    "doyun": {"avatar": "doyun", "name": "도윤", "role": "실적 담당", "desc": "매출·이익·수출 숫자를 봅니다", "side": "left", "color": "#4f8ef7"},
+    "seojin": {"avatar": "seojin", "name": "서진", "role": "수급 담당", "desc": "돈이 어디서 나와 어디로 가는지 봅니다", "side": "left", "color": "#2fa87a"},
+    "minjae": {"avatar": "minjae", "name": "민재", "role": "가격 담당", "desc": "주가 위치와 시장 체력을 봅니다", "side": "left", "color": "#e0a030"},
+    "yuna": {"avatar": "yuna", "name": "유나", "role": "정책·금리 담당", "desc": "규제·금리·환율을 봅니다", "side": "left", "color": "#e06a6a"}
   },
   "facts": {
     "E1": {"owner": "doyun", "text": "12월 1~20일 반도체 수출 392.8억 달러, 1년 전보다 237.3% 증가(일평균 기준 259.1% 증가)", "source": "관세청 12/21 잠정치", "file": "export-alpha/export_flash.js"},

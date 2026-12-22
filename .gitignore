@@ -91,4 +91,5 @@ site-health/history.jsonl
 # AI 토론: 공개 데이터(사이트 빌드에 필요 — market_debate.py)와 대본은 추적, 미리보기 화면은 제외
 !docs/data/debate/*.json
 !ai-debate/debates/*.json
+!ai-debate/personas.json
 ai-debate/out/

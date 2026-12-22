@@ -13,10 +13,13 @@ import glob
 import html as _html
 import json
 import os
+import re
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE, "docs", "data", "debate")
 WEEKDAYS = "월화수목금토일"
+AVATAR_DIR = os.path.join(BASE, "docs", "assets", "debate")   # ai-debate/make_avatars.py 가 만든다
+_AVATAR_KEY = re.compile(r"^[a-z0-9_-]+$")
 
 
 def esc(s):
@@ -41,6 +44,16 @@ def latest():
     """가장 최근 토론 (없으면 None)."""
     allg = load_all()
     return allg[sorted(allg)[-1]] if allg else None
+
+
+def _avatar(p, cls, size):
+    """아바타 그림(docs/assets/debate/<avatar>.svg). 그림이 없으면 색 동그라미에 이름 첫 글자."""
+    a = p.get("avatar", "")
+    if _AVATAR_KEY.match(a) and os.path.exists(os.path.join(AVATAR_DIR, a + ".svg")):
+        return (f'<img class="{cls}" src="assets/debate/{a}.svg" alt="" width="{size}" height="{size}" '
+                f'loading="lazy" style="background:{esc(p["color"])}">')
+    letter = esc(p["name"][:1]) if size >= 30 else ""
+    return f'<i class="{cls}" style="background:{esc(p["color"])}">{letter}</i>'
 
 
 def _facts_html(d, ids):
@@ -77,14 +90,14 @@ def pane_html(date, d):
     people = d["personas"]
     cast = "".join(
         f'<span title="{_html.escape(p.get("desc", ""), quote=True)}">'
-        f'<i style="background:{esc(p["color"])}"></i>{esc(p["name"])} · {esc(p["role"])}</span>'
+        f'{_avatar(p, "db-mini", 20)}{esc(p["name"])} · {esc(p["role"])}</span>'
         for p in people.values())
     chat = ""
     for msg in d["messages"]:
         p = people[msg["who"]]
         right = " db-right" if p.get("side") == "right" else ""
         chat += (f'<div class="db-msg{right}">'
-                 f'<div class="db-av" style="background:{esc(p["color"])}">{esc(p["name"][:1])}</div>'
+                 f'{_avatar(p, "db-av", 36)}'
                  f'<div class="db-body"><div class="db-who">{esc(p["name"])}<em>{esc(p["role"])}</em></div>'
                  f'<div class="db-bubble">{esc(msg["text"])}</div>'
                  f'{_facts_html(d, msg.get("facts") or [])}</div></div>')
@@ -109,7 +122,7 @@ def empty_pane():
 def card_body(d):
     """홈 카드용: 제목 + 오늘의 한 줄 + 등장인물 점."""
     w = d.get("wrapup") or {}
-    dots = "".join(f'<i style="background:{esc(p["color"])}"></i>' for p in d["personas"].values())
+    dots = "".join(_avatar(p, "db-mini", 22) for p in d["personas"].values())
     one = f'<p class="clamp clamp3">{esc(w["oneline"])}</p>' if w.get("oneline") else ""
     return (f'<div class="sc-lead">{esc(d["title"])}</div>{one}'
             f'<div class="db-dots">{dots}<span>{len(d["personas"])}명 · 대화 {len(d["messages"])}개</span></div>')
@@ -131,11 +144,12 @@ DEBATE_CSS = """<style>
   .db-cast { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
   .db-cast span { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 5px;
     border-radius:999px; border:1px solid var(--line); font-size:12.5px; }
-  .db-cast i, .db-dots i { width:16px; height:16px; border-radius:50%; display:inline-block; flex:none; }
+  .db-mini { width:20px; height:20px; border-radius:50%; display:inline-block; flex:none; object-fit:cover; }
+  .db-dots .db-mini { width:22px; height:22px; margin-right:-5px; border:1.5px solid var(--panel); }
   .db-msg { display:flex; gap:10px; margin:16px 0; align-items:flex-start; }
   .db-msg.db-right { flex-direction:row-reverse; }
-  .db-av { width:36px; height:36px; border-radius:50%; flex:none; color:#fff; font-weight:700;
-    display:flex; align-items:center; justify-content:center; font-size:14.5px; }
+  .db-av { width:36px; height:36px; border-radius:50%; flex:none; color:#fff; font-weight:700; font-style:normal;
+    display:flex; align-items:center; justify-content:center; font-size:14.5px; object-fit:cover; }
   .db-body { max-width:84%; min-width:0; }
   .db-right .db-body { display:flex; flex-direction:column; align-items:flex-end; }
   .db-who { font-size:13px; font-weight:700; margin-bottom:4px; }
@@ -157,5 +171,5 @@ DEBATE_CSS = """<style>
   .db-facts p { margin:5px 0; }
   .db-from { display:block; color:var(--muted); font-size:11.5px; }
   .db-dots { display:flex; align-items:center; gap:3px; margin-top:9px; }
-  .db-dots span { margin-left:6px; color:var(--muted); font-size:12px; }
+  .db-dots span { margin-left:11px; color:var(--muted); font-size:12px; }
 </style>"""

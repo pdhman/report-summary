@@ -42,6 +42,7 @@ KST = dt.timezone(dt.timedelta(hours=9))
 #         'tdays:N' 최근 N 거래일 안 · 'hours:N' N시간 안 · 'days:N' 달력 N일 안 · None 점검 안 함
 CARDS = {
     "briefs.html":     ("오늘의 뉴스(시황)",   None,                      "today"),
+    "briefs.html?tab=debate": ("AI 토론",       None,                      "today"),       # Claude 예약 작업 ai-debate-daily(평일 09:10쯤, 12-22~)
     "x.html":          ("X 모니터링",          None,                      None),          # 수동 실행
     "screener.html":   ("오늘의 주도주",       "주도섹터_필터링_매일1530", "pm_today"),
     "strategy.html":   ("마켓 인사이트(블로그)", "투자전략_1730_수집",      "tdays:3"),     # 사용자가 글을 올려야 갱신

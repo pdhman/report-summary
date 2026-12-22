@@ -190,7 +190,13 @@ TEMPLATE = r"""<!DOCTYPE html>
   D.messages.forEach(function (m, i) {
     var p = D.personas[m.who];
     var row = el('div', 'msg' + (p.side === 'right' ? ' right' : ''));
-    var av = el('div', 'avatar', p.name.charAt(0)); av.style.background = p.color;
+    var av;
+    if (p.avatar) {   // 미리보기는 ai-debate/out/ 에서 열리므로 사이트 그림을 상대 경로로 읽는다
+      av = el('img', 'avatar'); av.src = '../../docs/assets/debate/' + p.avatar + '.svg'; av.alt = '';
+    } else {
+      av = el('div', 'avatar', p.name.charAt(0));
+    }
+    av.style.background = p.color;
     var body = el('div', 'body');
     var who = el('div', 'who', p.name);
     who.appendChild(el('em', null, p.role));

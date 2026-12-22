@@ -47,6 +47,9 @@ def public_errors(pub):
     for key, p in pub["personas"].items():
         if not _COLOR.match(p.get("color", "")):
             errors.append(f"등장인물 {key}: 색상 값이 #RRGGBB 형식이 아님")
+        av = p.get("avatar")
+        if av and not (ROOT / "docs" / "assets" / "debate" / f"{av}.svg").exists():
+            errors.append(f"등장인물 {key}: 아바타 그림 docs/assets/debate/{av}.svg 없음 (ai-debate/make_avatars.py)")
     blob = json.dumps(pub, ensure_ascii=False)
     for m in _PRIVATE.finditer(blob):
         errors.append(f"공개 데이터에 PC 경로·파일명 흔적: …{blob[max(0, m.start() - 25):m.end() + 5]}…")
