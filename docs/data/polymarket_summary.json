@@ -1,8 +1,8 @@
 {
- "date": "2026-12-22 18:07",
+ "date": "2026-12-23 01:57",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation → / Risk →",
+ "arrows": "Easing → / Recession → / Inflation ↓ / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
@@ -13,7 +13,7 @@
    "d24": 0.0
   },
   "mean": 20.984,
-  "mean_d24": -0.086,
+  "mean_d24": -0.057,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "No change · Will there be no change in Fed interest rates after the June 2027 meeting?",
-  "pmss": 69.0,
-  "band": "Interest",
-  "d24": -0.06,
-  "prob": 0.605
+  "q": "December 31, 2026 · US x Iran effective ceasefire continues through December 31, 2026?",
+  "pmss": 46.0,
+  "band": "Watch",
+  "d24": -0.065,
+  "prob": 0.76
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 69.0
+  "top_pmss": 46.0
  },
- "alerts": 1,
- "n_markets": 574,
+ "alerts": 0,
+ "n_markets": 559,
  "source": "direct"
 }
