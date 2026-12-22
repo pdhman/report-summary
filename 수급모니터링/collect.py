@@ -492,6 +492,8 @@ def build_dashboard_data(flow_dfs, index_dfs):
 def main():
     setup_logging()
     backfill = "--backfill" in sys.argv
+    expect_today = "--expect-today" in sys.argv   # run_flows.ps1 이 '오늘은 거래일·장 마감 뒤'로 확인했을 때 붙인다
+    today = date.today()
     os.makedirs(DATA_DIR, exist_ok=True)
 
     flow_dfs, index_dfs = {}, {}
@@ -504,7 +506,10 @@ def main():
             start = max(old["date"]) - timedelta(days=14)  # 최근 잠정치 갱신
         trading_today = None
         if mkey == "futures" and "kospi" in flow_dfs and not flow_dfs["kospi"].empty:
-            trading_today = date.today() in set(flow_dfs["kospi"]["date"])
+            # 현물 수급에 오늘 행이 없어도 지수에 오늘 행이 있으면 거래일이다. 2026-12-22: 한투 키 만료로
+            # 현물 수급이 실패한 날 '휴장일'로 잘못 보고 선물까지 건너뛰었다(선물은 당일에만 받을 수 있다).
+            trading_today = (today in set(flow_dfs["kospi"]["date"]) or expect_today
+                             or ("kospi" in index_dfs and today in set(index_dfs["kospi"]["date"])))
         try:
             new_rows = fetch_flows(sosok, start, mname, trading_today)
         except Exception as e:  # noqa: BLE001
@@ -535,6 +540,21 @@ def main():
     last = max(flow_dfs["kospi"]["date"])
     logging.info("완료 — 최신 거래일 %s, 코스피 %d일 / 코스닥 %d일 / 선물 %d일",
                  last, len(flow_dfs["kospi"]), len(flow_dfs["kosdaq"]), len(flow_dfs["futures"]))
+
+    # 거래일 장 마감 뒤인데 오늘 수급 행이 없으면 실패로 끝낸다(종료 코드 3). 2026-12-22: 한투 키 만료로
+    # 지수만 받고 수급은 전날 값 그대로였는데 '성공'으로 끝나 그대로 게시됐다. 저장·화면 재생성은 위에서
+    # 이미 했으므로 받은 것(지수 등)은 남는다. 수동으로 장중·휴일에 돌릴 때는 해당 없음.
+    now = datetime.now()
+    after_close = now.weekday() < 5 and (now.hour, now.minute) >= (15, 30)
+    trading = expect_today or (after_close and today in set(index_dfs["kospi"]["date"]))
+    if trading:
+        need = ["kospi", "kosdaq"] + (["futures"] if (now.hour, now.minute) >= (15, 45) else [])
+        names = {mkey: mname for mkey, _, mname, _ in MARKETS}
+        missing = [names[k] for k in need if today not in set(flow_dfs[k]["date"])]
+        if missing:
+            logging.error("오늘(%s) 수급 누락: %s — 거래일인데 당일 행이 없음(한투 접속 키·응답 확인)",
+                          today, ", ".join(missing))
+            sys.exit(3)
 
 
 if __name__ == "__main__":

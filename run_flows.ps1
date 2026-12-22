@@ -13,6 +13,8 @@
 #  - 같은 시간대의 다른 git 자동화(15:30 주도섹터, 수동 재실행 시 17:30
 #    작업들)와 겹치지 않도록, 그 작업이 끝난 뒤에 git 단계를 시작한다
 #    (수집 자체는 바로 진행).
+#  - 거래일인데 당일 수급을 못 받으면(collect.py 종료 코드 3) 받은 것만 올리고 실패(1)로
+#    끝난다(2026-12-22~). 선물은 당일에만 받을 수 있으니 그날 안에 다시 돌릴 것.
 #  - 수집 CSV 는 git 추적 대상이라 반드시 커밋해야 한다. 방치하면 다른
 #    자동화의 pull --rebase 가 "unstaged changes" 로 실패한다.
 # =====================================================================
@@ -28,6 +30,7 @@ Set-Location $proj
 # 대시보드에 게시했다. 매 실행이 최근 14일을 재수집하므로 따라잡기를 건너뛰어도
 # 다음 정규 실행(15:46)에서 빈 날짜가 채워진다(선물 당일 누적치만은 소급 불가).
 $now = Get-Date
+$expectToday = $false   # 오늘이 거래일이고 장 마감 뒤임을 확인했는가 → collect.py 가 당일 수급 누락을 실패로 본다
 if (-not $Force) {
     $skip = $null
     if ($now.DayOfWeek -eq 'Saturday' -or $now.DayOfWeek -eq 'Sunday') { $skip = '주말 휴장' }
@@ -37,7 +40,7 @@ if (-not $Force) {
             $d = $now.ToString('yyyyMMdd')
             $u = "https://api.stock.naver.com/chart/domestic/index/KOSPI/day?startDateTime=${d}0000&endDateTime=${d}2359"
             $r = Invoke-RestMethod -Uri $u -Headers @{ 'User-Agent' = 'Mozilla/5.0' } -TimeoutSec 15
-            if (@($r).Count -eq 0) { $skip = '평일 휴장(오늘자 지수 없음)' }
+            if (@($r).Count -eq 0) { $skip = '평일 휴장(오늘자 지수 없음)' } else { $expectToday = $true }
         } catch { }
     }
     if ($skip) {
@@ -73,8 +76,13 @@ function Write-Log($m) { "$((Get-Date).ToString('yyyy-MM-dd HH:mm:ss')) $m" | Ad
 
 try {
     Write-Log 'collector start'
-    & $py -X utf8 -u (Join-Path $proj '수급모니터링\collect.py') 2>&1 | Add-Content -Path $log -Encoding UTF8
-    if ($LASTEXITCODE -ne 0) { Write-Log "ERROR: collector exit $LASTEXITCODE"; exit 1 }
+    $collectArgs = @(); if ($expectToday) { $collectArgs += '--expect-today' }
+    & $py -X utf8 -u (Join-Path $proj '수급모니터링\collect.py') @collectArgs 2>&1 | Add-Content -Path $log -Encoding UTF8
+    # 종료 코드 3 = 거래일인데 오늘 수급 행이 없음(2026-12-22 한투 키 만료 때 '성공'으로 끝나 전날 값이 게시됨).
+    # 받은 것(지수 등)은 그대로 올리고, 맨 끝에서 실패(1)로 끝내 자가 점검·조기 실행 로그에 드러나게 한다.
+    $missingToday = ($LASTEXITCODE -eq 3)
+    if ($missingToday) { Write-Log 'ERROR: today flows missing on a trading day - publishing what we have, will exit 1' }
+    elseif ($LASTEXITCODE -ne 0) { Write-Log "ERROR: collector exit $LASTEXITCODE"; exit 1 }
 
     # 요약 페이지 재생성(수급 카드 + flow.html 도 함께 만들어진다)
     & $py -u -c "import make_summary; make_summary.build()" 2>&1 | Add-Content -Path $log -Encoding UTF8
@@ -132,6 +140,7 @@ try {
     else {
         Write-Log 'OK: no data change, nothing to push'
     }
+    if ($missingToday) { Write-Log 'ERROR: finished without today flows (check KIS key / API) - rerun today: futures cannot be backfilled'; exit 1 }
     exit 0
 }
 catch {
