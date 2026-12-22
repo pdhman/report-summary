@@ -165,10 +165,15 @@ def _clean(text):
        실패한 md 도 게시 단계에서 한 번 더 거른다(2026-09-21 실사고).
     """
     lines = text.splitlines()
-    for i, line in enumerate(lines):
-        if "데일리 브리핑" in line:
-            lines = lines[i:]
-            break
+    # '데일리 브리핑'이 든 제목(#) 줄을 먼저 찾는다. 2026-11-19 부터 머리말에
+    # "오늘 아침 점검하셔야 할 글로벌 매크로 데일리 브리핑 …과 라파엔투자자문 운용 전략 제언을
+    # 보고드립니다." 문장이 붙어 그 줄부터 게시됐다(2026-12-22 사용자 요청으로 제거).
+    # 제목 줄이 없으면 예전처럼 처음 나오는 '데일리 브리핑' 줄부터.
+    cut = next((i for i, l in enumerate(lines) if "데일리 브리핑" in l and l.lstrip().startswith("#")), None)
+    if cut is None:
+        cut = next((i for i, l in enumerate(lines) if "데일리 브리핑" in l), None)
+    if cut is not None:
+        lines = lines[cut:]
     text = format_brief._strip_followups("\n".join(lines))
     for p in _STRIP_PHRASES:
         text = text.replace(p, "")
