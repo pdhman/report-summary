@@ -5,6 +5,7 @@
  "question": "반도체, 수출 숫자를 믿어도 될까?",
  "personas": {
   "harin": {
+   "avatar": "harin",
    "name": "하린",
    "role": "질문자",
    "desc": "모순을 짚어 질문을 던집니다",
@@ -12,6 +13,7 @@
    "color": "#b07cd8"
   },
   "doyun": {
+   "avatar": "doyun",
    "name": "도윤",
    "role": "실적 담당",
    "desc": "매출·이익·수출 숫자를 봅니다",
@@ -19,6 +21,7 @@
    "color": "#4f8ef7"
   },
   "seojin": {
+   "avatar": "seojin",
    "name": "서진",
    "role": "수급 담당",
    "desc": "돈이 어디서 나와 어디로 가는지 봅니다",
@@ -26,6 +29,7 @@
    "color": "#2fa87a"
   },
   "minjae": {
+   "avatar": "minjae",
    "name": "민재",
    "role": "가격 담당",
    "desc": "주가 위치와 시장 체력을 봅니다",
@@ -33,6 +37,7 @@
    "color": "#e0a030"
   },
   "yuna": {
+   "avatar": "yuna",
    "name": "유나",
    "role": "정책·금리 담당",
    "desc": "규제·금리·환율을 봅니다",

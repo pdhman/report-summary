@@ -2,7 +2,7 @@
   <header>
     <div class="eyebrow">데일리 대시보드</div>
     <h1>알파노트</h1>
-    <div class="date">2026-12-22 <span class="gen">(갱신 11:00)</span></div>
+    <div class="date">2026-12-22 <span class="gen">(갱신 11:35)</span></div>
   </header>
   <div class="cards">
     <a class="scard" href="briefs.html">
@@ -15,7 +15,7 @@
     <a class="scard" href="briefs.html?tab=debate">
       <div class="sc-head"><span class="sc-icon">💬</span><span class="sc-title">AI 토론</span>
         <span class="sc-date">2026-12-22</span></div>
-      <div class="sc-body"><div class="sc-lead">수출은 3배 넘게 늘었는데, 외국인은 왜 12일째 팔까</div><p class="clamp clamp3">성적표는 좋은데, 사 줄 외국인이 아직 돌아오지 않았다.</p><div class="db-dots"><i style="background:#b07cd8"></i><i style="background:#4f8ef7"></i><i style="background:#2fa87a"></i><i style="background:#e0a030"></i><i style="background:#e06a6a"></i><span>5명 · 대화 18개</span></div></div>
+      <div class="sc-body"><div class="sc-lead">수출은 3배 넘게 늘었는데, 외국인은 왜 12일째 팔까</div><p class="clamp clamp3">성적표는 좋은데, 사 줄 외국인이 아직 돌아오지 않았다.</p><div class="db-dots"><img class="db-mini" src="assets/debate/harin.svg" alt="" width="22" height="22" loading="lazy" style="background:#b07cd8"><img class="db-mini" src="assets/debate/doyun.svg" alt="" width="22" height="22" loading="lazy" style="background:#4f8ef7"><img class="db-mini" src="assets/debate/seojin.svg" alt="" width="22" height="22" loading="lazy" style="background:#2fa87a"><img class="db-mini" src="assets/debate/minjae.svg" alt="" width="22" height="22" loading="lazy" style="background:#e0a030"><img class="db-mini" src="assets/debate/yuna.svg" alt="" width="22" height="22" loading="lazy" style="background:#e06a6a"><span>5명 · 대화 18개</span></div></div>
       <div class="sc-more">자세히 →</div>
     </a>
     <a class="scard" href="x.html">
@@ -259,11 +259,12 @@ function _tgTheme(){
   .db-cast { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
   .db-cast span { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 5px;
     border-radius:999px; border:1px solid var(--line); font-size:12.5px; }
-  .db-cast i, .db-dots i { width:16px; height:16px; border-radius:50%; display:inline-block; flex:none; }
+  .db-mini { width:20px; height:20px; border-radius:50%; display:inline-block; flex:none; object-fit:cover; }
+  .db-dots .db-mini { width:22px; height:22px; margin-right:-5px; border:1.5px solid var(--panel); }
   .db-msg { display:flex; gap:10px; margin:16px 0; align-items:flex-start; }
   .db-msg.db-right { flex-direction:row-reverse; }
-  .db-av { width:36px; height:36px; border-radius:50%; flex:none; color:#fff; font-weight:700;
-    display:flex; align-items:center; justify-content:center; font-size:14.5px; }
+  .db-av { width:36px; height:36px; border-radius:50%; flex:none; color:#fff; font-weight:700; font-style:normal;
+    display:flex; align-items:center; justify-content:center; font-size:14.5px; object-fit:cover; }
   .db-body { max-width:84%; min-width:0; }
   .db-right .db-body { display:flex; flex-direction:column; align-items:flex-end; }
   .db-who { font-size:13px; font-weight:700; margin-bottom:4px; }
@@ -285,5 +286,5 @@ function _tgTheme(){
   .db-facts p { margin:5px 0; }
   .db-from { display:block; color:var(--muted); font-size:11.5px; }
   .db-dots { display:flex; align-items:center; gap:3px; margin-top:9px; }
-  .db-dots span { margin-left:6px; color:var(--muted); font-size:12px; }
+  .db-dots span { margin-left:11px; color:var(--muted); font-size:12px; }
 </style></body></html>
