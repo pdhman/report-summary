@@ -30,7 +30,7 @@ _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 def to_public(d):
     """대본 → 공개용. 조사 메모의 file(PC 안 경로)을 뺀다."""
-    out = {k: d[k] for k in ("date", "as_of", "title", "question") if k in d}
+    out = {k: d[k] for k in ("date", "as_of", "topic", "title", "question") if k in d}
     out["personas"] = d["personas"]
     used = {f for m in d["messages"] for f in m.get("facts", [])}
     out["facts"] = {fid: {"owner": f["owner"], "text": f["text"], "source": f["source"]}

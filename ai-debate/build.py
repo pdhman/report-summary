@@ -45,8 +45,28 @@ def expand_ranges(text):
     return text.replace("~", " ")
 
 
+def previous_topic(day):
+    """day 바로 앞 대본의 (날짜, topic). 없으면 (None, None)."""
+    prev = sorted(p for p in (BASE / "debates").glob("20??-??-??.json") if p.stem < day)
+    if not prev:
+        return None, None
+    try:
+        return prev[-1].stem, json.loads(prev[-1].read_text(encoding="utf-8")).get("topic")
+    except Exception:
+        return prev[-1].stem, None
+
+
 def verify(d):
     errors = []
+    topic = (d.get("topic") or "").strip()
+    if not topic:
+        errors.append("topic(분야 꼬리표) 없음 — README '주제 고르기' 4번")
+    elif len(topic) > 12:
+        errors.append(f"topic '{topic}' 이 12자를 넘음")
+    else:
+        pday, ptopic = previous_topic(d.get("date", ""))
+        if ptopic and ptopic.strip() == topic:
+            errors.append(f"topic '{topic}' 이 직전 토론({pday})과 같음 — 다른 분야에서 고른다(README '주제 고르기')")
     facts, people = d["facts"], d["personas"]
     for fid, f in facts.items():
         if f.get("owner") not in people:

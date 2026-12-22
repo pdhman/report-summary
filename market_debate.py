@@ -102,10 +102,11 @@ def pane_html(date, d):
                  f'<div class="db-bubble">{esc(msg["text"])}</div>'
                  f'{_facts_html(d, msg.get("facts") or [])}</div></div>')
     asof = f' · {esc(d["as_of"])}' if d.get("as_of") else ""
+    topic = f' · {esc(d["topic"])}' if d.get("topic") else ""
     q = (f'<div class="db-q"><small>오늘의 질문</small>{esc(d["question"])}</div>'
          if d.get("question") else "")
     return (f'<div class="pane pane-debate">\n'
-            f'  <header><div class="eyebrow">데일리 · AI 토론</div><h1>{esc(d["title"])}</h1>'
+            f'  <header><div class="eyebrow">데일리 · AI 토론{topic}</div><h1>{esc(d["title"])}</h1>'
             f'<div class="date">{date} ({wd}){asof} · 대화 {len(d["messages"])}개</div></header>\n'
             f'  {_wrapup_html(d.get("wrapup"))}\n'
             f'  <article class="prose db-chat">{q}<div class="db-cast">{cast}</div>{chat}</article>\n'
