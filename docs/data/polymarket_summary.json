@@ -1,5 +1,5 @@
 {
- "date": "2026-12-22 10:35",
+ "date": "2026-12-22 18:07",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,29 +12,29 @@
    "prob": 0.845,
    "d24": 0.0
   },
-  "mean": 21.042,
-  "mean_d24": -0.225,
+  "mean": 20.984,
+  "mean_d24": -0.086,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.3,
-  "d24": -0.005,
+  "prob": 0.305,
+  "d24": null,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
   "q": "No change · Will there be no change in Fed interest rates after the June 2027 meeting?",
-  "pmss": 64.7,
+  "pmss": 69.0,
   "band": "Interest",
-  "d24": -0.05,
-  "prob": 0.615
+  "d24": -0.06,
+  "prob": 0.605
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 64.7
+  "top_pmss": 69.0
  },
  "alerts": 1,
- "n_markets": 566,
+ "n_markets": 574,
  "source": "direct"
 }
