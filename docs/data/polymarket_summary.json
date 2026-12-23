@@ -1,5 +1,5 @@
 {
- "date": "2026-12-23 07:08",
+ "date": "2026-12-23 11:34",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -13,7 +13,7 @@
    "d24": 0.0
   },
   "mean": 21.001,
-  "mean_d24": -0.115,
+  "mean_d24": -0.086,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -24,17 +24,17 @@
  },
  "top_signal": {
   "q": "March 31 · US announces end of Iranian blockade by March 31, 2027?",
-  "pmss": 57.6,
-  "band": "Interest",
+  "pmss": 52.6,
+  "band": "Watch",
   "d24": -0.02,
   "prob": 0.295
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 57.6
+  "top_pmss": 52.6
  },
  "alerts": 0,
- "n_markets": 570,
+ "n_markets": 564,
  "source": "direct"
 }
