@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24 02:28",
+ "date": "2026-12-24 08:12",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,29 +12,29 @@
    "prob": 0.875,
    "d24": 0.03
   },
-  "mean": 21.985,
-  "mean_d24": 0.955,
+  "mean": 21.873,
+  "mean_d24": 0.872,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.305,
-  "d24": null,
+  "prob": 0.3,
+  "d24": -0.005,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
-  "q": "9%+ · Will the total US effective tariff rate for Q4 be at least 9%?",
-  "pmss": 52.0,
-  "band": "Watch",
-  "d24": -0.2705,
-  "prob": 0.034
+  "q": "March 31, 2027 · Israel x Iran ceasefire continues through March 31, 2027?",
+  "pmss": 65.0,
+  "band": "Interest",
+  "d24": 0.055,
+  "prob": 0.655
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 52.0
+  "top_pmss": 65.0
  },
  "alerts": 0,
- "n_markets": 538,
+ "n_markets": 553,
  "source": "direct"
 }
