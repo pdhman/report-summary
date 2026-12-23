@@ -1,5 +1,5 @@
 {
- "date": "2026-12-23 11:34",
+ "date": "2026-12-23 19:23",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,29 +12,29 @@
    "prob": 0.845,
    "d24": 0.0
   },
-  "mean": 21.001,
-  "mean_d24": -0.086,
+  "mean": 21.072,
+  "mean_d24": 0.042,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
   "prob": 0.305,
-  "d24": 0.005,
+  "d24": null,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
-  "q": "March 31 · US announces end of Iranian blockade by March 31, 2027?",
-  "pmss": 52.6,
+  "q": "No Change · Will the Reserve Bank of Australia make no change to the cash rate target at the February meeting?",
+  "pmss": 49.4,
   "band": "Watch",
-  "d24": -0.02,
-  "prob": 0.295
+  "d24": -0.095,
+  "prob": 0.865
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 52.6
+  "top_pmss": 49.4
  },
  "alerts": 0,
- "n_markets": 564,
+ "n_markets": 573,
  "source": "direct"
 }
