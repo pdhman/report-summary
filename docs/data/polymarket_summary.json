@@ -1,5 +1,5 @@
 {
- "date": "2026-12-23 19:23",
+ "date": "2026-12-24 02:28",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,11 +9,11 @@
   "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.845,
-   "d24": 0.0
+   "prob": 0.875,
+   "d24": 0.03
   },
-  "mean": 21.072,
-  "mean_d24": 0.042,
+  "mean": 21.985,
+  "mean_d24": 0.955,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "No Change · Will the Reserve Bank of Australia make no change to the cash rate target at the February meeting?",
-  "pmss": 49.4,
+  "q": "9%+ · Will the total US effective tariff rate for Q4 be at least 9%?",
+  "pmss": 52.0,
   "band": "Watch",
-  "d24": -0.095,
-  "prob": 0.865
+  "d24": -0.2705,
+  "prob": 0.034
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 49.4
+  "top_pmss": 52.0
  },
  "alerts": 0,
- "n_markets": 573,
+ "n_markets": 538,
  "source": "direct"
 }
