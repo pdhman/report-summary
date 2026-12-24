@@ -46,10 +46,9 @@ try {
     if ($LASTEXITCODE -eq 0) { Write-Log 'OK: no data change, nothing to push'; exit 0 }
     git commit -m ("thesis: {0:yyyy-MM-dd} 논리 탭 매일 갱신" -f (Get-Date)) -- docs/thesis_data.js 2>&1 | Add-Content -Path $log -Encoding UTF8
     if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git commit failed'; exit 1 }
-    git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-    if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: pull --rebase failed - manual check needed'; exit 1 }
-    git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-    if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git push failed'; exit 1 }
+    # 겹치면 10·20·30초 뒤 다시(최대 4회) — git_sync.ps1
+    . (Join-Path $proj 'git_sync.ps1')
+    if (-not (Sync-Push -Log $log -Autostash)) { exit 1 }
     Write-Log 'OK: pushed thesis data'
     exit 0
 }
