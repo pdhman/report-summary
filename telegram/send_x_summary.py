@@ -94,6 +94,10 @@ def parse_report(date):
         comment = m.group(1).strip() if m else None
     if comment is None:
         print("[경고] 리포트에서 코멘트 섹션을 찾지 못했습니다 — 코멘트 없이 발송합니다.", file=sys.stderr)
+    elif len(comment) < 800:
+        # 2026-12-23·24 코멘트가 250~300자 한 문단으로 줄어 나간 일이 있었다(평소 1,200~2,000자).
+        print(f"[경고] 코멘트가 {len(comment)}자로 짧습니다 — 평소 형식은 1,200~2,000자"
+              "(굵은 판정 + ①~④ 번호 문단 + 결론·볼 것). x-monitor SKILL.md 참고.", file=sys.stderr)
 
     return count_line, topics, comment
 
