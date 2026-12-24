@@ -103,38 +103,9 @@ try {
     git diff --staged --quiet
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("flows: {0:yyyy-MM-dd} 수급 수집" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
-        git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                # 생성물 충돌로 리베이스가 멈춘 경우에만 로컬 본을 채택해 무인 복구.
-                # add -A 금지: 추적 외 개인 파일까지 스테이징해 공개 저장소로
-                # 유출될 뻔한 실사고 있음(2026-08-03). 충돌은 추적 파일에서만
-                # 발생하므로 add -u 로 충분하다.
-                # `--theirs -- .` 의 실제 영향은 충돌 난 추적 파일뿐이다: 리베이스 중엔
-                # 작업 트리에 미커밋 변경이 없고(있으면 pull 이 시작조차 안 됨),
-                # 미추적 파일은 checkout 이 건드리지 않는다.
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                # 리베이스가 시작도 못 한 실패(예: unstaged changes)는 무인 복구
-                # 대상이 아니다 - 작업 트리를 건드리지 말고 수동 확인으로 넘긴다.
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        # pull 과 push 사이에 다른 자동화가 먼저 푸시하면 리젝된다(2026-08-21
-        # 실사고). 리젝 시 다시 pull --rebase 후 재시도.
-        $pushed = $false
-        for ($p = 0; $p -lt 3; $p++) {
-            git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-            if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
-            Write-Log ("push rejected, retry {0}/3" -f ($p + 1))
-            Start-Sleep -Seconds 5
-            git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        }
-        if (-not $pushed) { Write-Log 'ERROR: git push failed after retries'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $proj 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve .)) { exit 1 }
         Write-Log 'OK: pushed flow data'
     }
     else {

@@ -48,39 +48,9 @@ try {
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("blog: {0:yyyy-MM-dd} auto update" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
         # generated files may conflict with bot commits; prefer our fresh build
-        git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                # rebase stopped on generated-file conflict: adopt local build.
-                # add -u only (tracked files) - add -A would stage untracked
-                # personal files into this public repo (run_flows incident 2026-08-03)
-                # `--theirs -- .` only really touches the conflicted tracked files:
-                # during a rebase the tree holds no uncommitted edits (pull refuses
-                # to start with any) and checkout never touches untracked files.
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                # pull failed before rebase started (e.g. unstaged changes):
-                # do not touch the working tree, leave for manual check
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        # 봇 커밋이 fetch~push 사이에 들어오면 push 가 경쟁 실패한다
-        # ("cannot lock ref", 2026-08-03 실사고). pull 후 최대 3회 재시도.
-        # $pushed 플래그 필수: 루프 마지막 명령이 pull 이라 $LASTEXITCODE 로
-        # 판정하면 3회 모두 실패해도 성공으로 오판한다.
-        $pushed = $false
-        for ($try = 1; $try -le 3; $try++) {
-            git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-            if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
-            Write-Log ("push rejected (attempt {0}/3) - retrying" -f $try)
-            Start-Sleep -Seconds 5
-            git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        }
-        if (-not $pushed) { Write-Log 'ERROR: git push failed after 3 attempts'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $proj 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve .)) { exit 1 }
         Write-Log 'OK: pushed new blog content'
     }
     else {

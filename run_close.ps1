@@ -43,24 +43,9 @@ try {
         git diff --staged --quiet
         if ($LASTEXITCODE -ne 0) {
             git commit -m ("close: {0:yyyy-MM-dd} 마감시황 요약 게시" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
-            git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-            if ($LASTEXITCODE -ne 0) {
-                if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                    # 생성물 충돌만 로컬 본 채택(add -A 금지 — run_market.ps1 주석 참조)
-                    git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                    git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                    git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-                }
-                else {
-                    Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                    $published = $false
-                }
-            }
-            if ($published) {
-                git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-                if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git push failed'; $published = $false }
-                else { Write-Log 'OK: pushed close' }
-            }
+            # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+            . (Join-Path $proj 'git_sync.ps1')
+            if (Sync-Push -Log $log -Resolve . -Autostash) { Write-Log 'OK: pushed close' } else { $published = $false }
         }
         else {
             Write-Log 'OK: no change, nothing to push'

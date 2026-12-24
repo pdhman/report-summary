@@ -82,39 +82,9 @@ try {
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("crypto: {0:yyyy-MM-dd} 대시보드 갱신" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
         # --autostash: 다른 작업이 남긴 미커밋 변경이 있어도 잠시 치웠다가 복원
-        git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $repo '.git/rebase-merge')) {
-                # 생성물 충돌로 리베이스가 멈춘 경우에만 로컬 본을 채택해 무인 복구.
-                # add -A 금지: 추적 외 개인 파일까지 스테이징해 공개 저장소로
-                # 유출될 수 있다 (2026-08-03 run_flows 실사고). 충돌은 추적
-                # 파일에서만 발생하므로 add -u 로 충분하다.
-                # `--theirs -- .` 의 실제 영향은 충돌 난 추적 파일뿐이다: 리베이스 중엔
-                # 사람의 미커밋 변경이 작업 트리에 없고(--autostash 로 치워져 있음),
-                # 미추적 파일은 checkout 이 건드리지 않는다.
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                # 리베이스 시작 전 실패는 무인 복구 대상이 아니다 - 수동 확인으로 넘긴다.
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        # 봇 커밋이 fetch~push 사이에 들어오면 push 가 경쟁 실패한다
-        # ("cannot lock ref", 2026-08-03 실사고). pull 후 최대 3회 재시도.
-        # $pushed 플래그 필수: 루프 마지막 명령이 pull 이라 $LASTEXITCODE 로
-        # 판정하면 3회 모두 실패해도 성공으로 오판한다.
-        $pushed = $false
-        for ($try = 1; $try -le 3; $try++) {
-            git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-            if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
-            Write-Log ("push rejected (attempt {0}/3) - retrying" -f $try)
-            Start-Sleep -Seconds 5
-            git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        }
-        if (-not $pushed) { Write-Log 'ERROR: git push failed after 3 attempts'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $repo 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve . -Autostash)) { exit 1 }
         Write-Log 'OK: pushed crypto dashboard'
     }
     else {

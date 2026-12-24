@@ -86,20 +86,9 @@ try {
     git fetch origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
     $ahead = (git rev-list --count origin/main..HEAD -- docs/sperandeo.html docs/sperandeo_data.js 2>$null)
     if ([int]$ahead -gt 0) {
-        git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git push failed'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $proj 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve . -Autostash)) { exit 1 }
         Write-Log 'OK: pushed sperandeo page'
     }
     else {

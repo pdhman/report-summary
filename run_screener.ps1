@@ -130,35 +130,9 @@ if ($LASTEXITCODE -ne 0) {
     & git -C $proj commit -m "screener: report $(Get-Date -Format 'yyyy-MM-dd')" 2>&1 | Out-File $out -Append -Encoding utf8
     # --autostash: 보존한 사람의 미커밋 변경이 있어도 잠시 치웠다가 리베이스 후 복원
     # (없으면 "unstaged changes" 로 pull 이 시작조차 못 한다)
-    & git -C $proj pull --rebase --autostash -X theirs origin main 2>&1 | Out-File $out -Append -Encoding utf8
-    if ($LASTEXITCODE -ne 0) {
-        if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-            # 생성물 충돌로 리베이스가 멈춘 경우에만 로컬 본을 채택해 무인 복구.
-            # add -A 금지: 추적 외 개인 파일까지 스테이징해 공개 저장소로
-            # 유출될 수 있다 (2026-08-03 run_flows 실사고). add -u 로 충분하다.
-            # `--theirs -- .` 의 실제 영향은 충돌 난 추적 파일뿐이다: 리베이스 중엔
-            # 사람의 미커밋 변경이 작업 트리에 없고(--autostash 로 치워져 있음),
-            # 미추적 파일은 checkout 이 건드리지 않는다.
-            & git -C $proj checkout --theirs -- . 2>&1 | Out-File $out -Append -Encoding utf8
-            & git -C $proj add -u 2>&1 | Out-File $out -Append -Encoding utf8
-            & git -C $proj -c core.editor=true rebase --continue 2>&1 | Out-File $out -Append -Encoding utf8
-        }
-        else {
-            "[git] ERROR: pull --rebase failed before rebase started - manual check needed" | Out-File $out -Append -Encoding utf8
-        }
-    }
-    # 봇 커밋이 fetch~push 사이에 들어오면 push 가 경쟁 실패한다
-    # ("cannot lock ref", 2026-08-03 실사고). pull 후 최대 3회 재시도.
-    # $pushed 플래그 필수: 루프 마지막 명령이 pull 이라 $LASTEXITCODE 로
-    # 판정하면 3회 모두 실패해도 성공으로 오판한다.
-    $pushed = $false
-    for ($try = 1; $try -le 3; $try++) {
-        & git -C $proj push origin main 2>&1 | Out-File $out -Append -Encoding utf8
-        if ($LASTEXITCODE -eq 0) { $pushed = $true; break }
-        "[git] push rejected (attempt $try/3) - retrying" | Out-File $out -Append -Encoding utf8
-        Start-Sleep -Seconds 5
-        & git -C $proj pull --rebase --autostash -X theirs origin main 2>&1 | Out-File $out -Append -Encoding utf8
-    }
+    # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+    . (Join-Path $proj 'git_sync.ps1')
+    $pushed = Sync-Push -Log $out -Repo $proj -Resolve . -Autostash
     if ($pushed) {
         "[git] GitHub push OK" | Out-File $out -Append -Encoding utf8
     } else {

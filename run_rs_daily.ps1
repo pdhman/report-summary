@@ -86,7 +86,7 @@ try {
         git commit -m ("rs: {0:yyyy-MM-dd} 매일 RS 갱신 (KRX 일괄 시세)" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
         # 겹치면 10·20·30초 뒤 다시(최대 4회) — git_sync.ps1
         . (Join-Path $proj 'git_sync.ps1')
-        if (-not (Sync-Push -Log $log -ResolveDocs)) { exit 1 }
+        if (-not (Sync-Push -Log $log -Resolve docs)) { exit 1 }
         Write-Log 'OK: pushed rs data'
     }
     else { Write-Log 'OK: no data change, nothing to push' }

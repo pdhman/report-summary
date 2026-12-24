@@ -87,26 +87,9 @@ try {
         git commit -m ("market: {0:yyyy-MM-dd} 시장 온도계 갱신" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
         # --autostash: 다른 작업(예: aicyclemonitor)이 남긴 미커밋 변경이 있어도
         # 잠시 치웠다가 리베이스 후 복원 — unstaged changes 로 매일 실패하는 것 방지
-        git pull --rebase --autostash -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                # 생성물 충돌로 리베이스가 멈춘 경우에만 로컬 본을 채택해 무인 복구.
-                # add -A 금지: 추적 외 개인 파일 유출 실사고(2026-08-03) 재발 방지 —
-                # 충돌은 추적 파일에서만 발생하므로 add -u 로 충분하다.
-                # `--theirs -- .` 의 실제 영향은 충돌 난 추적 파일뿐이다: 리베이스 중엔
-                # 사람의 미커밋 변경이 작업 트리에 없고(--autostash 로 치워져 있음),
-                # 미추적 파일은 checkout 이 건드리지 않는다.
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git push failed'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $proj 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve . -Autostash)) { exit 1 }
         Write-Log 'OK: pushed market data'
     }
     else {

@@ -96,25 +96,9 @@ try {
     git diff --staged --quiet
     if ($LASTEXITCODE -ne 0) {
         git commit -m ("rs: {0:yyyy-MM-dd} RS screener data update" -f (Get-Date)) 2>&1 | Add-Content -Path $log -Encoding UTF8
-        git pull --rebase -X theirs origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) {
-            if (Test-Path (Join-Path $proj '.git/rebase-merge')) {
-                # generated-file conflict stopped the rebase: take local side.
-                # never add -A here (risk of leaking untracked private files).
-                # `--theirs -- .` only really touches the conflicted tracked files:
-                # during a rebase the tree holds no uncommitted edits (pull refuses
-                # to start with any) and checkout never touches untracked files.
-                git checkout --theirs -- . 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git add -u 2>&1 | Add-Content -Path $log -Encoding UTF8
-                git -c core.editor=true rebase --continue 2>&1 | Add-Content -Path $log -Encoding UTF8
-            }
-            else {
-                Write-Log 'ERROR: pull --rebase failed before rebase started - manual check needed'
-                exit 1
-            }
-        }
-        git push origin main 2>&1 | Add-Content -Path $log -Encoding UTF8
-        if ($LASTEXITCODE -ne 0) { Write-Log 'ERROR: git push failed'; exit 1 }
+        # 겹치면 10·20·30초 뒤 다시(최대 4회) - git_sync.ps1
+        . (Join-Path $proj 'git_sync.ps1')
+        if (-not (Sync-Push -Log $log -Resolve .)) { exit 1 }
         Write-Log 'OK: pushed rs data'
     }
     else {
