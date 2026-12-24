@@ -212,6 +212,29 @@ draw();
 function go(){if(!p||f.getAttribute('src'))return;if(!document.documentElement.classList.contains('js')||p.classList.contains('on')){f.style.opacity=0;f.addEventListener('load',function(){f.style.opacity=1;});f.src=f.dataset.src;}}
 if(p)new MutationObserver(go).observe(p,{attributes:true,attributeFilter:['class']});
 if(document.readyState!=='loading')go();else document.addEventListener('DOMContentLoaded',go);})();</script><!--/supply--></div>
+<div class="panel" role="tabpanel" id="p-supply" aria-labelledby="t-supply"><h2>매물 지도 <span class='mut'>— 삼성전자·SK하이닉스, 누가 얼마에 사서 아직 들고 있나</span></h2>
+<div class='cv'>
+<h3>무엇을 보는 화면인가</h3>
+<p style="font-size:14px;line-height:1.7;color:var(--ink2);margin:8px 0 0">보통의 매물대는 지난 거래량을 가격대별로 쌓기만 한다. 그래서 이미 팔고 나간 물량이나 회사가 자사주로 사들여 없앤 물량까지
+아직 남은 매물처럼 보인다. 이 지도는 날마다 <b>손이 바뀐 만큼 옛 물량을 덜어 내고, 자사주 매입분은 아예 빼서</b>
+지금 실제로 남아 있을 법한 물량만 가격대별로 보여 준다.</p>
+<h3>읽는 법</h3>
+<ul style="margin:0;padding-left:18px;font-size:13.5px;line-height:1.75;color:var(--ink2)">
+<li><b>색 지도</b> — 색이 진할수록 그 가격에 산 주식이 그날 많이 남아 있다. 파란색은 그날 주가보다 비싸게 사서 물려 있는 물량, 빨간색은 이익인 물량이다.</li>
+<li><b>오른쪽 막대</b> — 지금 남은 매물이 어느 가격대에 몰려 있는지다. 검은 선은 보통의 매물대로, 막대가 선보다 짧은 가격대는 그만큼 이미 소화됐다는 뜻이다.</li>
+<li><b>투자자별 평균 단가</b> — 외국인·기관·개인이 평균 얼마에 들고 있는지 추정한 선이다. 주가가 선 위에 있으면 그 투자자는 평균적으로 이익, 아래면 손해다.</li>
+<li><b>가정 바꿔 보기</b> — 거래량 중 진짜 손바뀜 비율과 누가 먼저 팔았는지에 따라 숫자가 꽤 달라진다. 숫자 하나보다 <b>범위</b>와 <b>지난달과 달라진 방향</b>을 본다.</li>
+</ul>
+</div>
+<iframe id="supply-frame" title="매물+회전율 지도" data-src="supply/index.html?embed=1"
+ style="display:block;width:100%;height:2600px;border:0;margin-top:14px"></iframe>
+<p class='note'>누가 얼마에 사서 들고 있는지는 공개되지 않으므로 모두 <b>추정</b>이다. 사고팔 신호가 아니라 상황을 보는 지도로 쓴다.
+자세한 가정과 계산 방법은 지도 맨 아래 ‘읽기 전에 알아둘 점’에 있다. 매주 월요일 아침에 지난주 마지막 거래일 종가까지 갱신하며, 기준일은 지도 제목의 마지막 날짜다.
+<a href="supply/index.html" target="_blank" rel="noopener">새 창에서 크게 보기</a></p>
+<script>(function(){var p=document.getElementById('p-supply'),f=document.getElementById('supply-frame');
+function go(){if(!p||f.getAttribute('src'))return;if(!document.documentElement.classList.contains('js')||p.classList.contains('on')){f.style.opacity=0;f.addEventListener('load',function(){f.style.opacity=1;});f.src=f.dataset.src;}}
+if(p)new MutationObserver(go).observe(p,{attributes:true,attributeFilter:['class']});
+if(document.readyState!=='loading')go();else document.addEventListener('DOMContentLoaded',go);})();</script><!--/supply--></div>
 <div class="panel" role="tabpanel" id="p-compass" aria-labelledby="t-compass"><h2>사이클 나침반 — 최근 2년 실적 + 컨센서스 전망</h2>
 <p class="note">삼성전자 FY영업이익(E) <b>383조</b> · PER(직전결산) 29.0 → <b>fwd 4.2</b> &nbsp;|&nbsp; SK하이닉스 FY영업이익(E) <b>284조</b> · PER(직전결산) 21.0 → <b>fwd 3.5</b><br>
 컨센서스: 과거 이익 추정 히스토리는 유료(FnGuide) 영역이라 <b>목표주가 컨센서스(리포트서머리,

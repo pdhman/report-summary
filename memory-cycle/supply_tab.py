@@ -43,7 +43,7 @@ def panel_html(public: bool) -> str:
 <iframe id="supply-frame" title="매물+회전율 지도" data-src="{src}?embed=1"
  style="display:block;width:100%;height:2600px;border:0;margin-top:14px"></iframe>
 <p class='note'>누가 얼마에 사서 들고 있는지는 공개되지 않으므로 모두 <b>추정</b>이다. 사고팔 신호가 아니라 상황을 보는 지도로 쓴다.
-자세한 가정과 계산 방법은 지도 맨 아래 ‘읽기 전에 알아둘 점’에 있다. 매일 자동으로 갱신되지는 않으며, 기준일은 지도 제목의 마지막 날짜다.
+자세한 가정과 계산 방법은 지도 맨 아래 ‘읽기 전에 알아둘 점’에 있다. 매주 월요일 아침에 지난주 마지막 거래일 종가까지 갱신하며, 기준일은 지도 제목의 마지막 날짜다.
 <a href="{src}" target="_blank" rel="noopener">새 창에서 크게 보기</a></p>
 <script>(function(){{var p=document.getElementById('p-{KEY}'),f=document.getElementById('supply-frame');
 function go(){{if(!p||f.getAttribute('src'))return;if(!document.documentElement.classList.contains('js')||p.classList.contains('on')){{f.style.opacity=0;f.addEventListener('load',function(){{f.style.opacity=1;}});f.src=f.dataset.src;}}}}
