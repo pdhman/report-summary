@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24 08:12",
+ "date": "2026-12-24 12:27",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,29 +12,29 @@
    "prob": 0.875,
    "d24": 0.03
   },
-  "mean": 21.873,
-  "mean_d24": 0.872,
+  "mean": 22.079,
+  "mean_d24": 1.078,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.3,
-  "d24": -0.005,
+  "prob": 0.305,
+  "d24": null,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
-  "q": "March 31, 2027 · Israel x Iran ceasefire continues through March 31, 2027?",
-  "pmss": 65.0,
+  "q": "December 31, 2027 · Russia x Ukraine ceasefire by December 31, 2027?",
+  "pmss": 58.8,
   "band": "Interest",
-  "d24": 0.055,
-  "prob": 0.655
+  "d24": 0.025,
+  "prob": 0.395
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 65.0
+  "top_pmss": 58.8
  },
- "alerts": 0,
- "n_markets": 553,
+ "alerts": 1,
+ "n_markets": 547,
  "source": "direct"
 }
