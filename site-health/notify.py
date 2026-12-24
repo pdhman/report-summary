@@ -40,6 +40,8 @@ def main():
     today = dt.datetime.now(KST).date().isoformat()
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     sent = state.get(today, [])
+    if a.key.startswith("weekly:"):            # 주간 보고는 날짜가 달라도 주 1회(휴장 주에 목요일 먼저 보낸 뒤 금요일 중복 방지, 2026-12-24)
+        sent = [k for keys in state.values() for k in keys]
     if a.key in sent:
         print("오늘 같은 내용으로 이미 발송됨 — 건너뜀")
         return 4
