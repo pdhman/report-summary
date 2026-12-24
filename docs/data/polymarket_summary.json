@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24 12:27",
+ "date": "2026-12-24 20:40",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,8 +12,8 @@
    "prob": 0.875,
    "d24": 0.03
   },
-  "mean": 22.079,
-  "mean_d24": 1.078,
+  "mean": 21.887,
+  "mean_d24": 0.801,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "December 31, 2027 · Russia x Ukraine ceasefire by December 31, 2027?",
-  "pmss": 58.8,
+  "q": "February 28, 2027 · Israel x Iran ceasefire continues through February 28, 2027?",
+  "pmss": 63.3,
   "band": "Interest",
-  "d24": 0.025,
-  "prob": 0.395
+  "d24": 0.035,
+  "prob": 0.745
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 58.8
+  "top_pmss": 63.3
  },
- "alerts": 1,
- "n_markets": 547,
+ "alerts": 0,
+ "n_markets": 551,
  "source": "direct"
 }
