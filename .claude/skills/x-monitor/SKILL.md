@@ -11,6 +11,14 @@ description: X(트위터) 관심 계정 모니터링 실행 — Chrome으로 X �
 
 ## 사전 확인
 
+0. **동시 실행 잠금 (모든 것보다 먼저)** — `python x-monitor/scripts/run_lock.py acquire`
+   - `ACQUIRED <토큰>` 이면 진행한다. **토큰을 적어 두고** 아래 check·release 에 쓴다.
+   - `BUSY` 면 다른 세션이 돌고 있는 것이다. 수집하지 말고 그 사실만 보고하고 끝낸다.
+   - 잠금을 잡은 뒤에 오늘분이 이미 있는지(예약 실행의 중복 방지 조건) 확인한다.
+     이미 있어서 끝낼 때도 `release <토큰>` 을 하고 끝낸다.
+   - **어떤 이유로든 끝낼 때는 반드시 `release <토큰>`** (로그아웃·수집 실패로 중단할 때 포함).
+     못 풀고 죽은 잠금은 60분 뒤 자동으로 무시된다. 잠금 파일을 손으로 지우지 말 것.
+   - 2026-12-24 에 예약 작업이 3초 차이로 두 번 시작돼 둘 다 '오늘 파일 없음'을 통과한 일이 있어 넣었다.
 1. `x-monitor/state.json` 읽기 — `list_url`(X 리스트 URL), `last_run`(마지막 수집 시각, ISO),
    `browser_device_id`(지난번 정상 동작한 Chrome 확장 deviceId) 확인.
 2. `list_url`이 null이면 아래 **최초 설정** 먼저 수행.
@@ -243,6 +251,8 @@ window.__P.length
 
 ## 저장·리포트
 
+0. 저장 직전과 텔레그램 발송 직전에 `python x-monitor/scripts/run_lock.py check <토큰>` —
+   `LOST` 가 나오면 다른 세션이 이어받은 것이니 저장·커밋·발송을 하지 말고 멈춘다.
 1. `x-monitor/data/YYYY-MM-DD.json` (KST 오늘 날짜)로 저장:
    `{"date": "...", "collected_at": "...(ISO)", "posts": [{handle, time, text, url, repost_by?}]}`
    같은 날짜 파일이 이미 있으면 posts를 합치고 url로 중복 제거.
@@ -292,6 +302,7 @@ window.__P.length
    여기서 빠뜨려도 `X모니터링_누락감지_발송` 작업이 매시(10~19시) 확인해 대신 보낸다
    (리포트 수정 30분 경과 + 게시 페이지 배포 확인 후).
 8. 리포트 파일을 SendUserFile로 전달. 로컬 대시보드는 `x-monitor/dashboard/index.html`.
+9. `python x-monitor/scripts/run_lock.py release <토큰>` 으로 잠금을 푼다.
 
 ## 최초 설정 (list_url이 null일 때)
 
