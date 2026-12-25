@@ -1,5 +1,5 @@
 {
- "date": "2026-12-25 23:06",
+ "date": "2026-12-26 04:57",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -13,7 +13,7 @@
    "d24": 0.01
   },
   "mean": 21.951,
-  "mean_d24": 0.206,
+  "mean_d24": 0.22,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -24,17 +24,17 @@
  },
  "top_signal": {
   "q": "1 · Will 1 Fed rate cut happen in 2027?",
-  "pmss": 58.1,
+  "pmss": 65.0,
   "band": "Interest",
-  "d24": 0.04,
-  "prob": 0.245
+  "d24": 0.07,
+  "prob": 0.275
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 58.1
+  "top_pmss": 65.0
  },
  "alerts": 2,
- "n_markets": 608,
+ "n_markets": 602,
  "source": "direct"
 }
