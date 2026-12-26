@@ -1,5 +1,5 @@
 {
- "date": "2026-12-26 09:12",
+ "date": "2026-12-26 15:10",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "1 · Will 1 Fed rate cut happen in 2027?",
-  "pmss": 65.0,
+  "q": "January 8, 2027 · US x Iran effective ceasefire continues through January 8, 2027?",
+  "pmss": 61.7,
   "band": "Interest",
-  "d24": 0.07,
-  "prob": 0.275
+  "d24": 0.08,
+  "prob": 0.745
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 65.0
+  "top_pmss": 61.7
  },
- "alerts": 1,
- "n_markets": 603,
+ "alerts": 0,
+ "n_markets": 589,
  "source": "direct"
 }
