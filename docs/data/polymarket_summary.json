@@ -1,5 +1,5 @@
 {
- "date": "2026-12-26 04:57",
+ "date": "2026-12-26 09:12",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -13,7 +13,7 @@
    "d24": 0.01
   },
   "mean": 21.951,
-  "mean_d24": 0.22,
+  "mean_d24": 0.105,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -34,7 +34,7 @@
   "suggested": 0.5,
   "top_pmss": 65.0
  },
- "alerts": 2,
- "n_markets": 602,
+ "alerts": 1,
+ "n_markets": 603,
  "source": "direct"
 }
