@@ -1,5 +1,5 @@
 {
- "date": "2026-12-27 19:29",
+ "date": "2026-12-28 02:26",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -9,11 +9,11 @@
   "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.895,
-   "d24": 0.01
+   "prob": 0.905,
+   "d24": 0.02
   },
-  "mean": 22.243,
-  "mean_d24": 0.248,
+  "mean": 22.464,
+  "mean_d24": 0.497,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "Will the U.S. invade Cuba in 2026?",
-  "pmss": 62.1,
+  "q": "December 31, 2026 · Houthis capture Taiz city by December 31?",
+  "pmss": 63.0,
   "band": "Interest",
-  "d24": -0.0865,
-  "prob": 0.047
+  "d24": -0.486,
+  "prob": 0.3525
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 62.1
+  "top_pmss": 63.0
  },
- "alerts": 0,
- "n_markets": 568,
+ "alerts": 1,
+ "n_markets": 567,
  "source": "direct"
 }
