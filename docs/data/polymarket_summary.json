@@ -1,5 +1,5 @@
 {
- "date": "2026-12-27 07:51",
+ "date": "2026-12-27 11:40",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
  "arrows": "Easing → / Recession → / Inflation → / Risk →",
@@ -12,7 +12,7 @@
    "prob": 0.885,
    "d24": 0.0
   },
-  "mean": 22.022,
+  "mean": 21.995,
   "mean_d24": 0.071,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "December 31, 2026 · Houthis capture Taiz city by December 31?",
-  "pmss": 63.0,
-  "band": "Interest",
-  "d24": 0.3525,
-  "prob": 0.784
+  "q": "25 bps increase · Will the Central Bank of Chile increase the monetary policy rate by 25 bps at the March meeting?",
+  "pmss": 50.0,
+  "band": "Watch",
+  "d24": 0.255,
+  "prob": 0.52
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 63.0
+  "top_pmss": 50.0
  },
- "alerts": 1,
- "n_markets": 590,
+ "alerts": 0,
+ "n_markets": 587,
  "source": "direct"
 }
