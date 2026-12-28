@@ -23,6 +23,7 @@ check "다음 금융"              "https://finance.daum.net/api/sectors/?includ
 check "KRX 공개 API(키 없이)"  "https://data-dbg.krx.co.kr/svc/apis/idx/kospi_dd_trd?basDd=${D1}"
 check "KRX 정보데이터시스템"   "https://data.krx.co.kr/contents/MDC/MAIN/main/index.cmd"
 check "금투협 통계(freesis)"   "https://freesis.kofia.or.kr/"
+check "금투협 통계 화면(신용)" "https://freesis.kofia.or.kr/stat/FreeSIS.do?parentDivId=MSIS10000000000000&serviceId=STATSCU0100000070"
 check "한투 API(키 없이)"      "https://openapi.koreainvestment.com:9443/"
 echo "--- 공시·통계"
 check "DART API(키 없이)"      "https://opendart.fss.or.kr/api/list.json"
