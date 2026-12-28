@@ -45,7 +45,7 @@ CARDS = {
     "briefs.html?tab=debate": ("AI 토론",       None,                      "today"),       # Claude 예약 작업 ai-debate-daily(평일 09:10쯤, 12-22~)
     "x.html":          ("X 모니터링",          None,                      None),          # 수동 실행
     "screener.html":   ("오늘의 주도주",       "주도섹터_필터링_매일1530", "pm_today"),
-    "strategy.html":   ("마켓 인사이트(블로그)", "투자전략_1730_수집",      "tdays:3"),     # 사용자가 글을 올려야 갱신
+    "strategy.html":   ("마켓 인사이트(블로그)", "(GitHub Actions)",        "tdays:3"),     # 사용자가 글을 올려야 갱신. 12-28 PC 작업(투자전략_1730_수집)에서 Blog Collect 로 이전
     "insights.html":   ("리포트 인사이트",     "(GitHub Actions)",        "today"),
     "market.html":     ("시장 온도계",         "시장건전성_1635_수집",    "pm_today"),
     "flow.html":       ("수급 동향",           "수급동향_1540_수집",      "pm_today"),

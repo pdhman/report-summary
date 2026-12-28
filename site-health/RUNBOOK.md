@@ -12,7 +12,7 @@ cd "C:/Users/SAMSUNG/Desktop/클로드코드"
 python -X utf8 site-health/site_check.py --json --log first
 ```
 - `--log` 는 주간 보고 재료(history.jsonl)를 남긴다. 처음 점검은 `--log first`, 조치 후 재확인은 `--log final`.
-- 17:30 실행은 블로그(17:30)·레버리지(17:36, 12-14 블로그와 충돌 방지로 이동)·한국 사이클(17:45)이 도는 중일 수 있다 → 1절대로 기다린 뒤 판단.
+- 17:30 실행은 레버리지(17:36)·한국 사이클(17:45)이 도는 중일 수 있다(블로그는 12-28 부터 GitHub Actions 가 저녁~밤에 수집) → 1절대로 기다린 뒤 판단.
 - 종료 3(휴장일) 또는 0(이상 없음) → **아무것도 하지 않고 끝낸다**(텔레그램 없음). 보고는 한 줄.
 - 종료 1 → 아래 표대로 문제마다 원인 확인·조치. 같은 원인을 공유하는 문제는 한 번에 처리한다.
 
@@ -27,7 +27,7 @@ python -X utf8 site-health/site_check.py --json --log first
 | 문제(kind) | 원인 확인 | 허용된 조치 |
 |---|---|---|
 | `card` 날짜 오래됨, 담당이 윈도우 예약 작업 | 담당 작업의 오늘 LastRunTime·결과 코드, `logs/` 의 그 작업 최신 로그 | ① 오늘 안 돌았거나 실패 → `Start-ScheduledTask -TaskName <이름>` **1회**, 끝날 때까지 기다림(차트데이터 35분 등 길 수 있음) ② 작업은 성공했는데 카드만 옛날 → push 경쟁으로 홈이 덮인 것. 아래 '홈 재생성' |
-| `card` 담당이 `(GitHub Actions)` (리포트 인사이트·폴리마켓) | `gh run list --workflow "<이름>" -L 3` | 실패·누락이면 `gh workflow run "<이름>"` **1회**. 인사이트 = `Daily Report Insights`, 폴리마켓 = `Polymarket Macro Watch` |
+| `card` 담당이 `(GitHub Actions)` (리포트 인사이트·폴리마켓·마켓 인사이트(블로그, 12-28 이전 — 워크플로 `Blog Collect (마켓 인사이트)`, PC 작업 `투자전략_1730_수집` 은 꺼 둠. 새 글이 없으면 커밋 없이 성공으로 끝나는 것이 정상)) | `gh run list --workflow "<이름>" -L 3` | 실패·누락이면 `gh workflow run "<이름>"` **1회**. 인사이트 = `Daily Report Insights`, 폴리마켓 = `Polymarket Macro Watch` |
 | `card` 오늘의 뉴스 / `brief` / GitHub 에 시황 md 없음 | `briefs/오늘.md` 가 PC 에 있는지, `git status briefs/` | PC 에 있으면(커밋 누락) → '시황 재게시'. **PC 에도 없으면 사용자가 아직 안 올린 것** → 조치 없이 보고("오늘 시황 미게시") |
 | `gaze` 시장의 시선 없음 | — | 조치 없음, 보고만(별도 Claude 예약 작업 `market-center-of-gravity` 담당) |
 | `close` 마감시황 없음(저녁) | — | 조치 없음, 보고만(Claude 예약 작업 `market-close-brief` 담당) |
