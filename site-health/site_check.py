@@ -51,7 +51,6 @@ CARDS = {
     "flow.html":       ("수급 동향",           "수급동향_1540_수집",      "pm_today"),
     "crypto.html":     ("크립토",              "크립토모니터_1100_수집",  "pm_today"),
     "polymarket.html": ("폴리마켓",            "(GitHub Actions)",        "hours:9"),
-    "chart.html":      ("분석 탭",             None,                      None),
     "rs.html":         ("RS 스크리너",         "RS일일_1930_갱신",        "tdays:3"),     # 12-10~ 매일(KRX 종가)
     "leverage.html":   ("시장 레버리지",       "시장레버리지_1730_수집",  "prev"),
 }

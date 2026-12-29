@@ -410,6 +410,10 @@ _CARD_ALIASES = [
     {"오늘의 뉴스 · 시장의 시선", "오늘의 뉴스", "시장의 시선"},   # 2026-09-21~22 합본↔분리 왕복
 ]
 
+# 홈에서 뺀 카드. _keep_missing_cards 가 '이번 빌드에서 빠진 카드'로 보고 직전 홈에서 다시
+# 끌어오지 않게 한다(카드를 없앨 때는 여기에 제목을 올린다).
+_RETIRED_CARDS = {"분석 도구"}       # 2026-12-29
+
 
 def _card_title(html):
     m = _TITLE_RE.search(html)
@@ -439,7 +443,7 @@ def _keep_missing_cards(cards):
     kept, out = [], list(cards)
     for i, old in enumerate(prev):
         t = _card_title(old)
-        if t and t not in have:
+        if t and t not in have and t not in _RETIRED_CARDS:
             # 직전 순서를 따라 끼워 넣는다(맨 뒤로 밀리지 않게)
             out.insert(min(i, len(out)), old)
             kept.append(t)
@@ -687,19 +691,8 @@ def build():
             body += f'<div class="sc-note">🚨 알림 조건 충족 {c["alerts"]}건</div>'
         cards.append(_card("polymarket.html", "🎯", "폴리마켓 매크로", c.get("date", ""), body))
 
-    # 분석 도구(차트·계절성·RS·메모리·수출)는 상시 제공되는 정적 도구라 항상 카드 노출
-    cards.append(_card(
-        "chart.html", "📈", "분석 도구", "차트 · 계절성 · RS · 메모리 · 수출",
-        '<div class="krow"><span class="k-name">주식 차트</span>'
-        '<span class="k-val">캔들 · 이동평균 · Log</span></div>'
-        '<div class="krow"><span class="k-name">계절성 분석</span>'
-        '<span class="k-val">월별 통계 · 최적 진입 · 히트맵</span></div>'
-        '<div class="krow"><span class="k-name">RS 스크리너</span>'
-        '<span class="k-val">섹터 · 업종 · 테마 랭킹</span></div>'
-        '<div class="krow"><span class="k-name">메모리 사이클</span>'
-        '<span class="k-val">업황 판정 · HBM 수급 · 국면</span></div>'
-        '<div class="krow"><span class="k-name">수출 모멘텀</span>'
-        '<span class="k-val">품목군 증가율 · 관련 종목</span></div>'))
+    # '분석 도구' 카드는 2026-12-29 홈에서 뺐다(날짜 없는 안내 카드라 홈에 의미 없음 — 사용자 결정).
+    # 분석 탭은 하단 메뉴로 들어간다. 직전 홈에서 되살아나지 않게 _RETIRED_CARDS 에 올려 둔다.
 
     c = None
     try:
