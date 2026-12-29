@@ -1,19 +1,19 @@
 {
- "date": "2026-12-29 22:40",
+ "date": "2026-12-30 06:18",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation ↓ / Risk →",
+ "arrows": "Easing → / Recession → / Inflation → / Risk ↓",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
   "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.865,
-   "d24": -0.02
+   "prob": 0.875,
+   "d24": -0.01
   },
-  "mean": 21.541,
-  "mean_d24": -0.526,
+  "mean": 21.789,
+  "mean_d24": -0.249,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -24,17 +24,17 @@
  },
  "top_signal": {
   "q": "December 29, 2026 · US x Cuba effective ceasefire continues through December 29, 2026?",
-  "pmss": 68.0,
-  "band": "Interest",
-  "d24": 0.436,
-  "prob": 0.936
+  "pmss": 73.0,
+  "band": "Tactical Signal",
+  "d24": 0.487,
+  "prob": 0.987
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 68.0
+  "top_pmss": 73.0
  },
  "alerts": 3,
- "n_markets": 611,
+ "n_markets": 600,
  "source": "direct"
 }
