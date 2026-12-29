@@ -1,69 +1,24 @@
 {
- "date": "2026-12-28",
+ "date": "2026-12-29",
  "high_52w_ratio": 0.65,
  "items": [
   {
    "name": "지니언스",
    "ticker": "263860",
-   "close": 77600.0,
-   "change_ratio": 3.47,
-   "rs_score": 96.5,
-   "vol_ratio": 89.3,
-   "from_high": -3.8
-  },
-  {
-   "name": "엑스게이트",
-   "ticker": "356680",
-   "close": 26600.0,
-   "change_ratio": -3.45,
-   "rs_score": 94.1,
-   "vol_ratio": 58.1,
-   "from_high": -25.2
-  },
-  {
-   "name": "라온시큐어",
-   "ticker": "042510",
-   "close": 27550.0,
-   "change_ratio": -1.96,
-   "rs_score": 91.8,
-   "vol_ratio": 55.9,
-   "from_high": -14.7
+   "close": 77500.0,
+   "change_ratio": -0.13,
+   "rs_score": 96.0,
+   "vol_ratio": 95.6,
+   "from_high": -5.7
   },
   {
    "name": "삼성E&A",
    "ticker": "028050",
-   "close": 69300.0,
-   "change_ratio": -2.26,
-   "rs_score": 90.6,
-   "vol_ratio": 80.9,
-   "from_high": -6.1
-  },
-  {
-   "name": "드림시큐리티",
-   "ticker": "203650",
-   "close": 3835.0,
-   "change_ratio": 3.09,
-   "rs_score": 88.2,
-   "vol_ratio": 63.1,
-   "from_high": -20.3
-  },
-  {
-   "name": "삼성에스디에스",
-   "ticker": "018260",
-   "close": 303500.0,
-   "change_ratio": -0.65,
-   "rs_score": 72.9,
-   "vol_ratio": 58.9,
-   "from_high": -21.9
-  },
-  {
-   "name": "LG씨엔에스",
-   "ticker": "064400",
-   "close": 106100.0,
-   "change_ratio": 1.34,
-   "rs_score": 65.9,
-   "vol_ratio": 99.8,
-   "from_high": -30.8
+   "close": 71600.0,
+   "change_ratio": 4.83,
+   "rs_score": 90.0,
+   "vol_ratio": 94.5,
+   "from_high": -3.0
   }
  ]
 }
