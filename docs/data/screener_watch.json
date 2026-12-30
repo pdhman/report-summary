@@ -1,24 +1,15 @@
 {
- "date": "2026-12-29",
+ "date": "2026-12-30",
  "high_52w_ratio": 0.65,
  "items": [
   {
-   "name": "지니언스",
-   "ticker": "263860",
-   "close": 77500.0,
-   "change_ratio": -0.13,
-   "rs_score": 96.0,
-   "vol_ratio": 95.6,
-   "from_high": -5.7
-  },
-  {
-   "name": "삼성E&A",
-   "ticker": "028050",
-   "close": 71600.0,
-   "change_ratio": 4.83,
-   "rs_score": 90.0,
-   "vol_ratio": 94.5,
-   "from_high": -3.0
+   "name": "LG씨엔에스",
+   "ticker": "064400",
+   "close": 106600.0,
+   "change_ratio": 3.29,
+   "rs_score": 65.6,
+   "vol_ratio": 96.9,
+   "from_high": -30.5
   }
  ]
 }
