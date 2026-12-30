@@ -1,8 +1,8 @@
 {
- "date": "2026-12-30 06:18",
+ "date": "2026-12-30 10:55",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation → / Risk ↓",
+ "arrows": "Easing → / Recession → / Inflation → / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
@@ -10,31 +10,31 @@
   "top": {
    "label": "25 bps increase",
    "prob": 0.875,
-   "d24": -0.01
+   "d24": 0.01
   },
   "mean": 21.789,
-  "mean_d24": -0.249,
+  "mean_d24": 0.032,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.29,
-  "d24": null,
+  "prob": 0.295,
+  "d24": 0.005,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
-  "q": "December 29, 2026 · US x Cuba effective ceasefire continues through December 29, 2026?",
-  "pmss": 73.0,
+  "q": "50+ bps increase · Will the Fed increase interest rates by 50+ bps after the June 2027 meeting?",
+  "pmss": 70.0,
   "band": "Tactical Signal",
-  "d24": 0.487,
-  "prob": 0.987
+  "d24": 0.0315,
+  "prob": 0.04
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 73.0
+  "top_pmss": 70.0
  },
- "alerts": 3,
- "n_markets": 600,
+ "alerts": 1,
+ "n_markets": 605,
  "source": "direct"
 }
