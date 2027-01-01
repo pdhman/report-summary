@@ -1,8 +1,8 @@
 {
- "date": "2027-01-01 20:22",
+ "date": "2027-01-02 03:57",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation → / Risk →",
+ "arrows": "Easing → / Recession → / Inflation → / Risk ↑",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
@@ -10,31 +10,31 @@
   "top": {
    "label": "25 bps increase",
    "prob": 0.915,
-   "d24": 0.03
+   "d24": 0.01
   },
-  "mean": 22.986,
-  "mean_d24": 0.718,
+  "mean": 22.959,
+  "mean_d24": 0.195,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
-  "prob": 0.295,
-  "d24": null,
+  "prob": 0.265,
+  "d24": -0.03,
   "url": "https://polymarket.com/event/us-recession-by-end-of-2027-20260807185409760",
   "year": 2027
  },
  "top_signal": {
   "q": "No change · Will there be no change in Fed interest rates after the March 2027 meeting?",
-  "pmss": 87.5,
-  "band": "Strong Signal",
-  "d24": -0.085,
-  "prob": 0.235
+  "pmss": 70.1,
+  "band": "Tactical Signal",
+  "d24": -0.03,
+  "prob": 0.25
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 87.5
+  "top_pmss": 70.1
  },
- "alerts": 4,
- "n_markets": 526,
+ "alerts": 2,
+ "n_markets": 512,
  "source": "direct"
 }
