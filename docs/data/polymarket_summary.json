@@ -1,19 +1,19 @@
 {
- "date": "2027-01-02 09:48",
+ "date": "2027-01-02 16:51",
  "regime_icon": "⚪",
  "regime_name": "Neutral / Mixed (근사)",
- "arrows": "Easing → / Recession → / Inflation → / Risk ↑",
+ "arrows": "Easing → / Recession → / Inflation → / Risk →",
  "risk_off": [],
  "regime_base": "Neutral / Mixed (근사)",
  "fomc": {
   "title": "Fed Decision in January?",
   "top": {
    "label": "25 bps increase",
-   "prob": 0.915,
-   "d24": 0.01
+   "prob": 0.905,
+   "d24": -0.01
   },
-  "mean": 23.026,
-  "mean_d24": 0.235,
+  "mean": 23.061,
+  "mean_d24": 0.021,
   "url": "https://polymarket.com/event/fed-decision-in-january-20260729233815502"
  },
  "recession": {
@@ -23,18 +23,18 @@
   "year": 2027
  },
  "top_signal": {
-  "q": "January 2, 2027 · Israel x Iran ceasefire continues through January 2, 2027?",
-  "pmss": 75.5,
-  "band": "Tactical Signal",
-  "d24": -0.749,
-  "prob": 0.001
+  "q": "↑ $85 · Will WTI Crude Oil (WTI) hit (HIGH) $85 in January?",
+  "pmss": 80.0,
+  "band": "Strong Signal",
+  "d24": 0.2715,
+  "prob": 0.9665
  },
  "exposure": {
   "base": 0.5,
   "suggested": 0.5,
-  "top_pmss": 75.5
+  "top_pmss": 80.0
  },
- "alerts": 19,
- "n_markets": 521,
+ "alerts": 5,
+ "n_markets": 509,
  "source": "direct"
 }
